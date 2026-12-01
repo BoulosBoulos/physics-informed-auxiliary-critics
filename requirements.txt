@@ -1,6 +1,7 @@
-# SUMO + TraCI
-traci
-# traci bundled with sumo; install sumo separately (apt/yum/conda)
+# SUMO + TraCI: pinned (B27). Results differ between SUMO 1.18 and 1.23+.
+# eclipse-sumo provides the sumo and netconvert binaries; set SUMO_HOME to its sumo.SUMO_HOME.
+eclipse-sumo==1.26.0
+traci==1.26.0
 
 # Config
 pyyaml>=6.0
