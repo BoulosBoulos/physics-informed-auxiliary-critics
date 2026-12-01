@@ -24,7 +24,8 @@ wheels/
 .env
 .venv/
 venv/
-ENV/
+# No "ENV/" pattern: on case-insensitive file systems (Windows, macOS) it also
+# matches the source package env/ and silently drops new files there.
 
 # Logs and runs
 logs/
