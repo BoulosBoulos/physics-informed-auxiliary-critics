@@ -793,11 +793,15 @@ class SumoEnv(_make_gym()):
             if self.EGO_ID in traci.vehicle.getIDList():
                 break
 
-        if self.EGO_ID in traci.vehicle.getIDList():
-            try:
-                traci.vehicle.setSpeedMode(self.EGO_ID, 0)
-            except Exception:
-                pass
+        # B11: an episode without the ego is meaningless; fail loudly.
+        if self.EGO_ID not in traci.vehicle.getIDList():
+            raise RuntimeError(
+                f"ego was not inserted within 30 steps ({self.scenario_name}/{self.ego_maneuver})")
+        self._ego_arrived = False
+        try:
+            traci.vehicle.setSpeedMode(self.EGO_ID, 0)
+        except Exception:
+            pass
 
         # Phase 31 Stage 1D fix: route-distance shaping (Wiewiora 2003).
         # Phi(s) = -d_route(s) where d_route is the SUMO driving-distance
@@ -1438,6 +1442,10 @@ class SumoEnv(_make_gym()):
         n_steps = max(1, int(self.dt / 0.1))
         for _ in range(n_steps):
             traci.simulationStep()
+            # B11: SUMO lists a vehicle as arrived in the step it reaches the
+            # end of its route
+            if self.EGO_ID in traci.simulation.getArrivedIDList():
+                self._ego_arrived = True
         self._step_count += 1
 
         sumo_collision, sumo_collision_agent = self._check_collision_sumo()
@@ -1473,21 +1481,20 @@ class SumoEnv(_make_gym()):
             self._collision_flag = True
 
         # --- Termination & success detection (before reward so success bonus applies) ---
-        success = False
-        terminated = collision
-        if not terminated and ego_present:
-            current_edge = traci.vehicle.getRoadID(self.EGO_ID)
-            if current_edge == self._ego_exit_edge:
-                lane_pos = traci.vehicle.getLanePosition(self.EGO_ID)
-                exit_len = self._bar_len if "left" in self._ego_exit_edge or "right" in self._ego_exit_edge else self._stem_len
-                if lane_pos > exit_len - 10:
-                    terminated = True
-                    success = True
-        ego_missing_success = (not collision) and (not ego_present) and (self._step_count > 0)
-        if ego_missing_success:
-            terminated = True
-            success = True
-        truncated = (not terminated) and (self._step_count >= self.max_steps)
+        # B7/B11: success = the ego arrived at the end of its route (SUMO's
+        # arrival list). v1's on-exit-edge test used nominal lengths and could
+        # never be met, and it counted any disappearance of the ego as success.
+        success = (not collision) and self._ego_arrived
+        # The ego left the simulation without arriving (e.g. teleported or
+        # removed by SUMO): an error, not an outcome. The episode is cut off
+        # (truncated, so learning bootstraps instead of assuming a zero future)
+        # and reported as info["ego_lost"], not as success or timeout.
+        ego_lost = (not collision) and (not ego_present) and (not self._ego_arrived)
+        if ego_lost:
+            print(f"[B11] ego left the simulation without arriving "
+                  f"({self.scenario_name}/{self.ego_maneuver}, step {self._step_count})", flush=True)
+        terminated = collision or success
+        truncated = (not terminated) and (ego_lost or self._step_count >= self.max_steps)
 
         # --- Reward computation ---
         ego_v = traci.vehicle.getSpeed(self.EGO_ID) if ego_present else 0.0
@@ -1577,9 +1584,10 @@ class SumoEnv(_make_gym()):
             "ego_speed": ego.get("v", 0.0),
             "nearest_agent_dist": nearest_agent_dist,
             "ego_missing": not ego_present,
-            "ego_missing_success": ego_missing_success,
+            "ego_arrived": self._ego_arrived,
+            "ego_lost": ego_lost,
             "success": success,
-            "timeout": bool(truncated and not terminated),
+            "timeout": bool(truncated and not terminated and not ego_lost),
             "aborted": False,
             "prev_action": prev_action_for_info,
         }

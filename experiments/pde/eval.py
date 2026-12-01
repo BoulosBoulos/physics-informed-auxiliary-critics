@@ -77,6 +77,8 @@ def _classify_terminal_state(info: dict, term: bool, trunc: bool) -> str:
         return "success"
     if info.get("aborted"):
         return "abort"
+    if info.get("ego_lost"):  # B11: the ego left without arriving
+        return "ego_lost"
     if info.get("timeout") or (trunc and not term):
         return "timeout"
     return "timeout"
