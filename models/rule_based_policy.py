@@ -1,77 +1,74 @@
-"""Rule-based TTC-threshold baseline policy.
+"""Rule-based TTC-gate reference policy.
 
-Behavioral rule:
-    - If any agent's TTC is below ttc_threshold, STOP (action=0).
-    - If still far from conflict zone (d_cz > far_zone_dist), GO cautiously toward junction.
-    - Otherwise, GO (action=3).
+Rule (v2, B12):
+    STOP (action 0) if any tracked agent (mask = 1) has TTC < ttc_threshold;
+    otherwise GO (action 3).
 
-This is the standard heuristic baseline for unsignalized intersection papers.
-No learning, no checkpoint — fully deterministic.
+TTC is the observation's per-agent time to collision (state/ttc.py, B3): the
+time until the agent enters the ego's 2 m safety radius, 0 if it is already
+inside, 10 s if it never enters. Agents with TTC = 0 are the most dangerous
+and are included (v1 discarded TTC <= 0.01, i.e. exactly the agents on a
+collision course).
+
+v1 also had a "far zone" test on d_cz whose two branches both returned GO; it
+was removed, so the policy is a pure TTC gate.
+
+Reads the raw observation: TTC in seconds at obs[24 + 22*i + 13] and the mask
+at obs[24 + 22*i + 21] for agent slots i = 0..4. No learning, no checkpoint,
+fully deterministic.
 """
 
 import numpy as np
 
+AGENT_BASE = 24
+AGENT_DIM = 22
+N_AGENTS = 5
+TTC_OFFSET = 13
+MASK_OFFSET = 21
+
+STOP, GO = 0, 3
+
 
 class RuleBasedTTCPolicy:
-    """TTC-threshold rule-based policy for T-intersection."""
+    """TTC-gate rule-based policy for the T-intersection."""
 
-    def __init__(self, obs_dim=135, ttc_threshold=3.0, far_zone_dist=5.0, device="cpu"):
+    def __init__(self, obs_dim=135, ttc_threshold=3.0, device="cpu"):
         self.obs_dim = obs_dim
         self.ttc_threshold = ttc_threshold
-        self.far_zone_dist = far_zone_dist
         self.device = device
 
     def reset_hidden(self):
         """No hidden state; no-op for API compatibility."""
         pass
 
-    def get_action(self, obs, deterministic=True):
-        """Return (action, log_prob, value, hidden).
-
-        Obs layout: ego(6) + geom(12) + vis(6) + 5*agent(22) + pothole(1) = 135
-        d_cz at geom index 1 -> obs[7]
-        Per-agent TTC at offset 13 within each 22-feature block (t_cpa, d_cpa, TTC are at 11,12,13)
-        """
+    def min_ttc(self, obs) -> float:
+        """Smallest TTC among tracked agents (10.0 if none)."""
         obs_arr = np.asarray(obs, dtype=np.float32).flatten()
+        ttc_min = 10.0
+        for i in range(N_AGENTS):
+            base = AGENT_BASE + i * AGENT_DIM
+            if base + MASK_OFFSET >= len(obs_arr):
+                break
+            if float(obs_arr[base + MASK_OFFSET]) >= 0.5:
+                ttc_min = min(ttc_min, float(obs_arr[base + TTC_OFFSET]))
+        return ttc_min
 
-        if len(obs_arr) < 24:
-            return 0, 0.0, 0.0, None
-
-        d_cz = float(obs_arr[7]) if len(obs_arr) > 7 else 100.0
-
-        # Extract min TTC across top-5 tracked agents
-        # Agent block: starts at index 24, each 22 features
-        # TTC_i is at offset 13 within each block (see state/builder.py)
-        # Mask is at offset 21 within each block; only consider active agents
-        min_ttc = 10.0
-        for i in range(5):
-            base_idx = 24 + i * 22
-            mask_idx = base_idx + 21
-            ttc_idx = base_idx + 13
-            if mask_idx < len(obs_arr) and float(obs_arr[mask_idx]) >= 0.5:
-                if ttc_idx < len(obs_arr):
-                    agent_ttc = float(obs_arr[ttc_idx])
-                    if 0.01 < agent_ttc < 10.0:
-                        min_ttc = min(min_ttc, agent_ttc)
-
-        # Rule: STOP if unsafe, GO otherwise
-        if min_ttc < self.ttc_threshold:
-            action = 0  # STOP
-        elif d_cz > self.far_zone_dist:
-            action = 3  # GO (approach junction)
-        else:
-            action = 3  # GO (clear junction)
-
+    def get_action(self, obs, deterministic=True):
+        """Return (action, log_prob, value, hidden)."""
+        obs_arr = np.asarray(obs, dtype=np.float32).flatten()
+        if len(obs_arr) < AGENT_BASE:
+            return STOP, 0.0, 0.0, None
+        action = STOP if self.min_ttc(obs_arr) < self.ttc_threshold else GO
         return action, 0.0, 0.0, None
 
     def save(self, path):
-        """No-op; rule-based has no parameters."""
+        """Write the rule's parameters; the policy has no weights."""
         import json
         meta_path = path if path.endswith(".json") else path + ".rule_meta.json"
         with open(meta_path, "w") as f:
-            json.dump({"policy_type": "rule_based",
-                        "ttc_threshold": self.ttc_threshold,
-                        "far_zone_dist": self.far_zone_dist}, f)
+            json.dump({"policy_type": "rule_based_ttc_gate",
+                       "rule": "STOP if any tracked agent has TTC < ttc_threshold, else GO",
+                       "ttc_threshold": self.ttc_threshold}, f)
 
     def load(self, path):
         """No-op for compatibility."""
