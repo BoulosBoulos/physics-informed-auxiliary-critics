@@ -35,6 +35,7 @@ except ImportError:
 
 from state.builder import StateBuilder, _rot2d, _wrap, sumo_angle_to_psi
 from state.ttc import ttc_np, T_CAP
+from env.contact import EGO_MARGIN, PED_RADIUS, vehicle_rect, rects_overlap, disc_touches_rect
 from scenario.behavior_sampler import BehaviorSampler, BehaviorConfig, PED_SYNTHETIC_SIGMA
 
 ACTION_NAMES = ["STOP", "CREEP", "YIELD", "GO", "ABORT"]
@@ -615,14 +616,47 @@ class SumoEnv(_make_gym()):
                 [ph.y - ph.half_h, ph.y + ph.half_h],
             ])
 
-    def _check_collision_sumo(self) -> bool:
+    def _check_collision_sumo(self) -> tuple[bool, str | None]:
+        """Collisions SUMO reports for the ego (B2): (collided, other participant id).
+
+        getCollisions also covers vehicle-person collisions, which
+        getCollidingVehiclesIDList does not.
+        """
         try:
-            collisions = traci.simulation.getCollidingVehiclesIDList()
-            if self.EGO_ID in collisions:
-                return True
+            for c in traci.simulation.getCollisions():
+                if c.collider == self.EGO_ID:
+                    return True, c.victim
+                if c.victim == self.EGO_ID:
+                    return True, c.collider
+            if self.EGO_ID in traci.simulation.getCollidingVehiclesIDList():
+                return True, None
         except Exception:
             pass
-        return False
+        return False, None
+
+    def _vehicle_dims(self, vid: str) -> tuple[float, float]:
+        if vid not in self._veh_dims:
+            self._veh_dims[vid] = (float(traci.vehicle.getLength(vid)), float(traci.vehicle.getWidth(vid)))
+        return self._veh_dims[vid]
+
+    def _check_contact(self, ego: dict, agents: list) -> str | None:
+        """Id of an agent in body contact with the ego (B2), else None.
+
+        Ego body: its length x width rectangle behind the front bumper,
+        enlarged by EGO_MARGIN. Vehicles: their own rectangle. Pedestrians: a
+        PED_RADIUS disc at their position.
+        """
+        L, W = self._vehicle_dims(self.EGO_ID)
+        ego_rect = vehicle_rect(ego["p"], float(ego["psi"]), L, W, margin=EGO_MARGIN)
+        for ag in agents:
+            if ag.get("type") == "ped":
+                if disc_touches_rect(ag["p"], PED_RADIUS, ego_rect):
+                    return ag["id"]
+            else:
+                l_i, w_i = self._vehicle_dims(ag["id"])
+                if rects_overlap(ego_rect, vehicle_rect(ag["p"], float(ag["psi"]), l_i, w_i)):
+                    return ag["id"]
+        return None
 
     def _in_pothole(self, p: np.ndarray) -> bool:
         return bool(
@@ -700,6 +734,8 @@ class SumoEnv(_make_gym()):
         self._agent_first_seen = {}
         self._gru_hidden = None
         self._collision_flag = False
+        self._near_miss_count = 0
+        self._veh_dims = {}
         self._ped_stopped = False
         self._ped_stop_counter = 0
         self._ped_hesitant_phase = 0
@@ -1354,7 +1390,7 @@ class SumoEnv(_make_gym()):
             traci.simulationStep()
         self._step_count += 1
 
-        sumo_collision = self._check_collision_sumo()
+        sumo_collision, sumo_collision_agent = self._check_collision_sumo()
         raw = self._get_raw_obs()
         built = self.state_builder.build(raw, self._prev_ego)
         self._update_agent_history(raw, built)
@@ -1368,13 +1404,21 @@ class SumoEnv(_make_gym()):
         d_coll = self.reward_cfg.get("d_coll", 2.0)
         ego_present = self.EGO_ID in traci.vehicle.getIDList()
 
-        proximity_collision = False
+        # B2: a collision is body contact, or a collision SUMO reports. The old
+        # 2 m test from the front-bumper point is kept as a non-terminal near miss.
+        near_miss = False
+        contact_agent = None
         if ego_present:
             for ag in agents:
                 if np.linalg.norm(np.array(ag["p"]) - ego["p"]) < d_coll:
-                    proximity_collision = True
+                    near_miss = True
                     break
-        collision = sumo_collision or proximity_collision
+            contact_agent = self._check_contact(ego, agents)
+        if near_miss:
+            self._near_miss_count += 1
+        contact_collision = contact_agent is not None
+        collision = sumo_collision or contact_collision
+        collision_agent_id = sumo_collision_agent or contact_agent
         if collision:
             self._collision_flag = True
 
@@ -1470,7 +1514,10 @@ class SumoEnv(_make_gym()):
             "ttc_min": ttc_min,
             "collision": collision,
             "sumo_collision": sumo_collision,
-            "proximity_collision": proximity_collision,
+            "contact_collision": contact_collision,
+            "collision_agent_id": collision_agent_id if collision else None,
+            "near_miss": near_miss,
+            "near_miss_count": self._near_miss_count,
             "in_pothole": raw.get("in_pothole", False),
             "behavior": self._behavior,
             "action_name": ego_action_name,

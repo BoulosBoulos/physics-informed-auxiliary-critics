@@ -238,6 +238,8 @@ def eval_model(env, policy, n_episodes: int, deterministic: bool, seed: int,
             "min_ttc": float(np.min(ttc_arr_local)),
             "mean_ttc": float(np.mean(ttc_arr_local)),
             "min_distance_to_collision": float(last_info.get("nearest_agent_dist", float("inf"))) if isinstance(last_info, dict) else float("inf"),
+            # B2: steps with an agent within 2 m of the ego's front bumper (not a collision)
+            "near_miss_steps": int(last_info.get("near_miss_count", 0)) if isinstance(last_info, dict) else 0,
             "ego_max_speed": float(ep_max_speed),
             "n_action_changes": int(ep_action_changes),
         })
