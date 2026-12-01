@@ -4,6 +4,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 from models.pde.state_builder import XI_DIM
+from state.scaling import xi_scale
 
 
 class CBFAuxCritic(nn.Module):
@@ -22,7 +23,8 @@ class CBFAuxCritic(nn.Module):
             nn.Tanh(),
             nn.Linear(hidden_dim, 1),
         )
+        self.register_buffer("xi_scale", torch.as_tensor(xi_scale(in_dim)))
 
     def forward(self, xi: torch.Tensor) -> torch.Tensor:
         """Compute U(xi). Returns (batch,) scalar values."""
-        return self.net(xi).squeeze(-1)
+        return self.net(xi / self.xi_scale).squeeze(-1)  # B9: scaled input, physical xi outside

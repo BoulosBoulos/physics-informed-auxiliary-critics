@@ -10,6 +10,7 @@ import torch
 import numpy as np
 
 from state.ttc import ttc_torch
+from state.caps import tau_torch, dtau_torch
 from models.pde.dynamics import _smooth_clamp_nonneg
 from models.pde.state_builder import (
     XI_DIM, N_AGENT_FEAT, N_AGENTS_PDE,
@@ -52,7 +53,7 @@ def _recompute_agent_derived(xi: torch.Tensor, eps: float = 1e-6, d_safe: float 
     """Recompute tau, delta_tau, t_cpa, d_cpa, TTC from primitive agent features."""
     v_ego = xi[:, IDX_V]
     d_cz_ego = xi[:, IDX_D_CZ]
-    tau_ego = d_cz_ego / (v_ego + eps)
+    tau_ego = tau_torch(d_cz_ego, v_ego)  # B9: capped
 
     ttc_min = torch.full((xi.shape[0],), 10.0, device=xi.device, dtype=xi.dtype)
 
@@ -66,9 +67,9 @@ def _recompute_agent_derived(xi: torch.Tensor, eps: float = 1e-6, d_safe: float 
         v_i = xi[:, start + 5]
         d_cz_i = xi[:, start + 7]
 
-        tau_i = d_cz_i / (v_i + eps)
+        tau_i = tau_torch(d_cz_i, v_i)
         xi[:, start + 9] = tau_i
-        xi[:, start + 10] = tau_i - tau_ego
+        xi[:, start + 10] = dtau_torch(tau_i, tau_ego)
 
         dv_sq = dvx ** 2 + dvy ** 2 + eps
         t_cpa = torch.clamp(-(dx * dvx + dy * dvy) / dv_sq, 0.0, t_h)

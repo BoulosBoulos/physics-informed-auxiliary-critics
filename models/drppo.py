@@ -13,6 +13,8 @@ import torch.nn.functional as F
 import numpy as np
 from typing import Optional
 
+from state.scaling import obs_scale
+
 
 class RecurrentActorCritic(nn.Module):
     """GRU encoder + actor (categorical) + critic (value)."""
@@ -25,13 +27,19 @@ class RecurrentActorCritic(nn.Module):
         self.gru = nn.GRU(obs_dim, hidden_dim, num_layers=n_layers, batch_first=True)
         self.actor = nn.Linear(hidden_dim, n_actions)
         self.critic = nn.Linear(hidden_dim, 1)
+        # B9: fixed per-feature input scale (state/scaling.py), saved in checkpoints
+        self.register_buffer("obs_scale", torch.as_tensor(obs_scale(obs_dim)))
+
+    def encode(self, obs: torch.Tensor, hidden: Optional[torch.Tensor] = None):
+        """Scale the physical observation and run the GRU (B9). Returns (out, new_hidden)."""
+        if obs.dim() == 2:
+            obs = obs.unsqueeze(1)
+        return self.gru(obs / self.obs_scale, hidden)
 
     def forward(
         self, obs: torch.Tensor, hidden: Optional[torch.Tensor] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        if obs.dim() == 2:
-            obs = obs.unsqueeze(1)
-        out, new_hidden = self.gru(obs, hidden)
+        out, new_hidden = self.encode(obs, hidden)
         h = out[:, -1]
         logits = self.actor(h)
         value = self.critic(h).squeeze(-1)
@@ -43,9 +51,7 @@ class RecurrentActorCritic(nn.Module):
     def evaluate_actions(
         self, obs: torch.Tensor, actions: torch.Tensor, hidden: Optional[torch.Tensor] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        if obs.dim() == 2:
-            obs = obs.unsqueeze(1)
-        out, _ = self.gru(obs, hidden)
+        out, _ = self.encode(obs, hidden)
         h = out[:, -1]
         logits = self.actor(h)
         value = self.critic(h).squeeze(-1)
@@ -55,9 +61,7 @@ class RecurrentActorCritic(nn.Module):
         return value, log_prob, entropy
 
     def get_value(self, obs: torch.Tensor, hidden: Optional[torch.Tensor] = None) -> torch.Tensor:
-        if obs.dim() == 2:
-            obs = obs.unsqueeze(1)
-        out, _ = self.gru(obs, hidden)
+        out, _ = self.encode(obs, hidden)
         return self.critic(out[:, -1]).squeeze(-1)
 
     def init_hidden(self, batch_size: int = 1, device: str = "cpu") -> torch.Tensor:

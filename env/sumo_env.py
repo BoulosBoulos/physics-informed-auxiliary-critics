@@ -35,6 +35,7 @@ except ImportError:
 
 from state.builder import StateBuilder, _rot2d, _wrap, sumo_angle_to_psi
 from state.ttc import ttc_np, T_CAP
+from state.caps import tau_np
 from env.contact import EGO_MARGIN, PED_RADIUS, vehicle_rect, rects_overlap, disc_touches_rect
 from scenario.behavior_sampler import BehaviorSampler, BehaviorConfig, PED_SYNTHETIC_SIGMA
 
@@ -1294,7 +1295,7 @@ class SumoEnv(_make_gym()):
         psi_e = float(ego.get("psi", 0))
         d_cz_e = float(built.get("s_geom", np.zeros(12))[1])
         eps = 1e-6
-        tau_e = d_cz_e / max(v_e, eps)
+        tau_e = tau_np(d_cz_e, v_e)  # B9: capped (unused below)
 
         # B8: same agents, same slot order as the observation
         sorted_indices = list(built.get("agent_order", []))[:5]

@@ -378,7 +378,7 @@ class FusionAuxAgent:
                 obs_for_eval = obs_t.unsqueeze(1)
             else:
                 obs_for_eval = obs_t
-            out, _ = self.policy.gru(obs_for_eval, hidden_t)
+            out, _ = self.policy.encode(obs_for_eval, hidden_t)  # B9: scaled input
             h = out[:, -1]
             actor_logits = self.policy.actor(h)
             pi_theta = torch.softmax(actor_logits, dim=-1)

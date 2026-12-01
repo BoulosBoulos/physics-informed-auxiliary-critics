@@ -11,6 +11,7 @@ import torch.nn.functional as F
 import math
 
 from state.ttc import ttc_torch
+from state.caps import tau_torch, dtau_torch
 from models.pde.state_builder import (
     XI_DIM, N_AGENT_FEAT, N_AGENTS_PDE,
     IDX_V, IDX_A, IDX_PSI_DOT, IDX_D_STOP, IDX_D_CZ, IDX_D_EXIT,
@@ -119,10 +120,11 @@ class BehavioralDynamics:
             xi_next[:, start + 7] = d_cz_i_new
             xi_next[:, start + 8] = d_exit_i_new
 
-            tau_e = xi_next[:, IDX_D_CZ] / (v_new + self.eps)
-            tau_i = d_cz_i_new / (v_i + self.eps)
+            # B9/B16: same caps as the observation
+            tau_e = tau_torch(xi_next[:, IDX_D_CZ], v_new)
+            tau_i = tau_torch(d_cz_i_new, v_i)
             xi_next[:, start + 9] = tau_i
-            xi_next[:, start + 10] = tau_i - tau_e
+            xi_next[:, start + 10] = dtau_torch(tau_i, tau_e)
 
             dv_sq = dvx ** 2 + dvy ** 2 + self.eps
             t_cpa = torch.clamp(-(dx_new * dvx + dy_new * dvy) / dv_sq, 0.0, self.t_h)

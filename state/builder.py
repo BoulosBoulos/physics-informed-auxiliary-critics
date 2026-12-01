@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from state.ttc import ttc_np
+from state.caps import tau_np, dtau_np
 from typing import Any
 
 # Optional YAML
@@ -106,7 +107,7 @@ class StateBuilder:
         p_e = np.array(ego.get("p", [0, 0]))
         v_e_vec = v_e * np.array([np.cos(psi_e), np.sin(psi_e)])
         d_cz_e = d_cz
-        tau_e = d_cz_e / (max(v_e, self.eps))
+        tau_e = tau_np(d_cz_e, v_e)  # B9: capped
 
         agent_features = []
         agent_list = list(agents)
@@ -148,8 +149,8 @@ class StateBuilder:
             delta_v = R @ (v_i_vec - v_e_vec)
             delta_psi = _wrap(psi_i - psi_e)
 
-            tau_i = d_cz_i / (max(v_i, self.eps))
-            delta_tau_i = tau_i - tau_e
+            tau_i = tau_np(d_cz_i, v_i)  # B9: capped
+            delta_tau_i = dtau_np(tau_i, tau_e)
 
             t_cpa = np.clip(
                 -np.dot(delta_xy, delta_v) / (np.dot(delta_v, delta_v) + self.eps),
