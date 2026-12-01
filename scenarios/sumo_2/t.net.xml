@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- generated on 2026-12-01T17:55:13.292613+01:00 by Eclipse SUMO netconvert 1.26.0
-<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+<!-- generated on 2026-04-28 23:08:51 by Eclipse SUMO netconvert Version 1.18.0
+<configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
 
     <input>
-        <node-files value="C:\Users\HP\paper-v2\scenarios\sumo_2\t.nod.xml"/>
-        <edge-files value="C:\Users\HP\paper-v2\scenarios\sumo_2\t.edg.xml"/>
+        <node-files value="scenarios/sumo_2/t.nod.xml"/>
+        <edge-files value="scenarios/sumo_2/t.edg.xml"/>
     </input>
 
     <output>
-        <output-file value="C:\Users\HP\paper-v2\scenarios\sumo_2\t.net.xml"/>
+        <output-file value="scenarios/sumo_2/t.net.xml"/>
     </output>
 
     <pedestrian>
         <crossings.guess value="true"/>
     </pedestrian>
 
-</netconvertConfiguration>
+</configuration>
 -->
 
-<net version="1.20" junctionCornerDetail="5" walkingareas="true" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+<net version="1.16" junctionCornerDetail="5" walkingareas="true" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
 
     <location netOffset="50.00,60.00" convBoundary="0.00,0.00,100.00,60.00" origBoundary="-50.00,-60.00,50.00,0.00" projParameter="!"/>
 
@@ -65,13 +65,13 @@
         <lane id=":center_14_0" index="0" disallow="pedestrian" speed="3.65" length="3.23" shape="40.30,59.20 40.70,60.00 40.30,60.80 39.10,61.60"/>
     </edge>
     <edge id=":center_c0" function="crossing" crossingEdges="right_out right_in">
-        <lane id=":center_c0_0" index="0" allow="pedestrian" speed="2.78" length="12.80" width="4.00" shape="58.90,53.60 58.90,66.40" outlineShape="60.90,53.60 60.90,66.50 56.90,66.40 56.90,51.60 57.52,52.47 58.40,53.10 59.53,53.47"/>
+        <lane id=":center_c0_0" index="0" allow="pedestrian" speed="2.78" length="12.80" width="4.00" shape="58.90,53.60 58.90,66.40"/>
     </edge>
     <edge id=":center_c1" function="crossing" crossingEdges="stem_out stem_in">
-        <lane id=":center_c1_0" index="0" allow="pedestrian" speed="2.78" length="12.80" width="4.00" shape="43.60,51.10 56.40,51.10" outlineShape="43.60,49.10 56.40,49.10 56.53,50.47 56.90,51.60 57.52,52.47 58.40,53.10 41.60,53.10 42.47,52.48 43.10,51.60 43.47,50.48"/>
+        <lane id=":center_c1_0" index="0" allow="pedestrian" speed="2.78" length="12.80" width="4.00" shape="43.60,51.10 56.40,51.10"/>
     </edge>
     <edge id=":center_c2" function="crossing" crossingEdges="left_out left_in">
-        <lane id=":center_c2_0" index="0" allow="pedestrian" speed="2.78" length="12.80" width="4.00" shape="41.10,66.40 41.10,53.60" outlineShape="39.10,66.50 39.10,53.60 40.47,53.48 41.60,53.10 42.47,52.48 43.10,51.60 43.10,66.40"/>
+        <lane id=":center_c2_0" index="0" allow="pedestrian" speed="2.78" length="12.80" width="4.00" shape="41.10,66.40 41.10,53.60"/>
     </edge>
     <edge id=":center_w0" function="walkingarea">
         <lane id=":center_w0_0" index="0" allow="pedestrian" speed="2.78" length="14.05" width="4.00" shape="43.10,66.40 39.10,66.40 39.10,69.40 60.90,69.40 60.90,66.40 56.90,66.40"/>
