@@ -162,7 +162,7 @@ def eval_model(env, policy, n_episodes: int, deterministic: bool, seed: int,
                 "reward": float(r),
                 "min_ttc": float(info.get("ttc_min", float("inf"))),
                 "n_agents": int(n_agents_now),
-                "collision_agent_id": "none",
+                "collision_agent_id": info.get("collision_agent_id") or "none",
                 "terminal_flag": int(bool(term or trunc) and bool(info.get("collision", False))),
             })
 
@@ -172,9 +172,9 @@ def eval_model(env, policy, n_episodes: int, deterministic: bool, seed: int,
                 hard_brakes += 1
             prev_ego_v = ego_v
 
-            # ROW violation heuristic
-            nearest = info.get("nearest_agent_dist", 1e9)
-            if nearest < 10.0 and a in (1, 3):
+            # Right-of-way violations: steps on which the env's ROW penalty
+            # fired (B5). v1 counted any CREEP/GO with an agent within 10 m.
+            if info.get("row_penalty", False):
                 row_violations += 1
 
             # Action switching

@@ -78,6 +78,7 @@ EVAL_METRICS_COLUMNS = [
     "min_distance_to_collision",
     "ego_max_speed",
     "n_action_changes",
+    "near_miss_steps",  # B2: steps with an agent within 2 m of the front bumper
 ]
 
 
