@@ -136,6 +136,7 @@ class SumoEnv(_make_gym()):
         buildings: bool = True,
         style_filter: str | None = None,
         state_ablation: str | None = None,
+        seed: int | None = None,
     ):
         if gym:
             super().__init__()
@@ -192,6 +193,9 @@ class SumoEnv(_make_gym()):
         self._state_ablation = state_ablation
         self._pothole_box = np.array([[-4, 4], [-2, 2]])
         self._env_rng = np.random.default_rng()
+        self._sumo_seed: int | None = None
+        if seed is not None:
+            self._seed_rngs(seed)
         self._collision_flag = False
         self._ped_stopped = False
         self._ped_stop_counter = 0
@@ -372,6 +376,8 @@ class SumoEnv(_make_gym()):
             "--collision.check-junctions", "true",
             "--intermodal-collision.action", "warn",
         ]
+        if self._sumo_seed is not None:
+            cmd.extend(["--seed", str(self._sumo_seed)])
         if self.use_gui:
             gui_settings = os.path.join(self.scenario_dir, "t_gui.xml")
             if os.path.isfile(gui_settings):
@@ -666,10 +672,18 @@ class SumoEnv(_make_gym()):
         except Exception:
             pass
 
+    def _seed_rngs(self, seed: int) -> None:
+        """Seed the environment's and the behavior sampler's RNGs (B10)."""
+        self._env_rng = np.random.default_rng(seed)
+        self._behavior_sampler.rng = np.random.RandomState(seed)
+
     def reset(self, *, seed=None, options=None):
         if seed is not None:
-            self._env_rng = np.random.default_rng(seed)
-            self._behavior_sampler.rng = np.random.RandomState(seed)
+            self._seed_rngs(seed)
+        # B10: per-episode SUMO seed, drawn from the (seeded) environment RNG, so
+        # SUMO's driver-imperfection noise varies between episodes but is
+        # reproducible from the run seed.
+        self._sumo_seed = int(self._env_rng.integers(0, 2**31 - 1))
         self._close_sumo()
         self._start_sumo()
         self._init_occlusion_geometry()
@@ -747,6 +761,7 @@ class SumoEnv(_make_gym()):
             "ttc_min": ttc_min,
             "collision": False,
             "behavior": self._behavior,
+            "sumo_seed": self._sumo_seed,
         }
         # Pothole position diagnostic (temporary — remove after verification)
         if self._has_pothole and hasattr(self, '_pothole_box'):

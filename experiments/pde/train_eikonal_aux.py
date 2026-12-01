@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import random
 import os
 import csv
 import time
@@ -113,6 +114,7 @@ def main():
 
     if args.seed is not None:
         np.random.seed(args.seed)
+        random.seed(args.seed)  # B10: replay-buffer sampling uses Python's random
         if torch:
             torch.manual_seed(args.seed)
             if torch.cuda.is_available():
@@ -241,7 +243,8 @@ def main():
 
     from experiments.pde.collect_rollouts import collect_rollouts
 
-    env = SumoEnv(**env_kwargs)
+    # B10: seed the training environment once; later resets continue its RNG stream.
+    env = SumoEnv(**env_kwargs, seed=args.seed)
     eval_env = SumoEnv(**env_kwargs)
     EVAL_SEED_OFFSET = 10_000
     EVAL_EPISODES_PER_LOG = int(args.n_eval_episodes)
@@ -495,6 +498,7 @@ def main():
         "scenario": args.scenario,
         "ego_maneuver": args.ego_maneuver,
         "seed": args.seed,
+        "seeding": "v2: env, behavior sampler and per-episode SUMO --seed derived from --seed",
         "use_intent": args.use_intent,
         "total_steps": args.total_steps,
         "config_file": args.config,

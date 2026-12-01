@@ -6,6 +6,7 @@ Every change that can affect results, in commit order. IDs refer to `docs/HANDOF
 |---|---|---|---|
 | B27 | Pin `eclipse-sumo==1.26.0` and `traci==1.26.0` in `requirements.txt` | reproducibility | (environment) |
 | B1 | SUMO angles converted with `ψ = wrap(π/2 − radians(angle))` via `state.builder.sumo_angle_to_psi`, at the ego, vehicle and pedestrian sites in `env/sumo_env.py`. All consumers already used the math convention, so this corrects relative positions and velocities in the ego frame, CPA/TTC (observation, risk reward, rule-based gate, ξ), e_ψ, the sign of ψ̇ and κ, and the intent-history features. | observation, reward, ξ, rule-based policy | `tests/test_b1_heading.py` |
+| B10 | `SumoEnv(seed=...)` seeds the environment RNG and the behavior sampler once; every `reset()` draws a SUMO `--seed` from the environment RNG (recorded as `info["sumo_seed"]`). All six `train_*.py` build the training environment with `seed=args.seed`; `train_eikonal_aux.py` also seeds Python's `random` (replay sampling). `meta.json` gains a `seeding` field. Unseeded resets continue the seeded stream; evaluation episodes, which reset with explicit seeds, are now also reproducible in SUMO's noise. | reproducibility; SUMO driver noise now varies across episodes (v1: same SUMO default seed in every episode) | `tests/test_b10_seeding.py` |
 
 ## Notes for the regression probes
 
