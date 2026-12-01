@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- generated on 2026-04-28 23:08:51 by Eclipse SUMO netconvert Version 1.18.0
-<configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+<!-- generated on 2026-12-01T17:55:19.657923+01:00 by Eclipse SUMO netconvert 1.26.0
+<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
 
     <input>
-        <node-files value="scenarios/sumo_1c/t.nod.xml"/>
-        <edge-files value="scenarios/sumo_1c/t.edg.xml"/>
+        <node-files value="C:\Users\HP\paper-v2\scenarios\sumo_1c\t.nod.xml"/>
+        <edge-files value="C:\Users\HP\paper-v2\scenarios\sumo_1c\t.edg.xml"/>
     </input>
 
     <output>
-        <output-file value="scenarios/sumo_1c/t.net.xml"/>
+        <output-file value="C:\Users\HP\paper-v2\scenarios\sumo_1c\t.net.xml"/>
     </output>
 
-</configuration>
+</netconvertConfiguration>
 -->
 
-<net version="1.16" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
 
     <location netOffset="50.00,60.00" convBoundary="0.00,0.00,100.00,60.00" origBoundary="-50.00,-60.00,50.00,0.00" projParameter="!"/>
 

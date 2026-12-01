@@ -178,6 +178,12 @@ class BehavioralDynamics:
                 ttc_i, ttc_min_new
             )
 
+            # B15: only rows where this slot holds an agent are updated; empty
+            # slots keep their values (all zeros). v1 tested the mask for the
+            # whole batch, so empty slots got d_cpa = 0.001 and TTC = -48.75.
+            sl = slice(start, start + N_AGENT_FEAT)
+            xi_next[:, sl] = torch.where((mask > 0.5).unsqueeze(1), xi_next[:, sl], xi[:, sl])
+
         xi_next[:, IDX_TTC_MIN] = ttc_min_new
 
         if squeeze:

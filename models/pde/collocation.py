@@ -60,6 +60,7 @@ def _recompute_agent_derived(xi: torch.Tensor, eps: float = 1e-6, d_safe: float 
     for ag_idx in range(N_AGENTS_PDE):
         start = 12 + ag_idx * N_AGENT_FEAT
         mask = xi[:, start + 21]
+        old_block = xi[:, start:start + N_AGENT_FEAT].clone()  # B15: restored for empty slots below
         dx = xi[:, start + 0]
         dy = xi[:, start + 1]
         dvx = xi[:, start + 2]
@@ -81,6 +82,8 @@ def _recompute_agent_derived(xi: torch.Tensor, eps: float = 1e-6, d_safe: float 
         xi[:, start + 11] = t_cpa
         xi[:, start + 12] = d_cpa
         xi[:, start + 13] = ttc_i
+        sl = slice(start, start + N_AGENT_FEAT)
+        xi[:, sl] = torch.where((mask > 0.5).unsqueeze(1), xi[:, sl], old_block)
 
         ttc_min = torch.where((mask > 0.5) & (ttc_i < ttc_min), ttc_i, ttc_min)
 
@@ -130,9 +133,10 @@ def sample_collocation(
 
         for ag_idx in range(N_AGENTS_PDE):
             start = 12 + ag_idx * N_AGENT_FEAT
+            active = (xi_jitter[:, start + 21] > 0.5).to(xi_jitter.dtype)  # B15: no noise in empty slots
             for offset, std in zip(AGENT_PRIMITIVE_OFFSETS, AGENT_PRIMITIVE_STDS):
                 noise = torch.randn(n_jitter, device=xi_jitter.device, dtype=xi_jitter.dtype) * std
-                xi_jitter[:, start + offset] = xi_jitter[:, start + offset] + noise
+                xi_jitter[:, start + offset] = xi_jitter[:, start + offset] + noise * active
             xi_jitter[:, start + 5] = xi_jitter[:, start + 5].clamp(min=0.0)
             xi_jitter[:, start + 7] = xi_jitter[:, start + 7].clamp(min=0.0)
             xi_jitter[:, start + 8] = xi_jitter[:, start + 8].clamp(min=0.0)
