@@ -199,10 +199,9 @@ class SumoEnv(_make_gym()):
         if seed is not None:
             self._seed_rngs(seed)
         self._collision_flag = False
-        self._ped_stopped = False
-        self._ped_stop_counter = 0
-        self._ped_hesitant_phase = 0
-        self._ped_hesitant_counter = 0
+        # B4: scripted pedestrian styles, state per pedestrian id
+        self._ped_script_state: dict[str, dict] = {}
+        self._crossing_shapes: list[np.ndarray] | None = None
         self._ped_style_assignments: dict[str, str] = {}
         self._cached_imperfection: dict[str, float] = {}
 
@@ -736,10 +735,8 @@ class SumoEnv(_make_gym()):
         self._collision_flag = False
         self._near_miss_count = 0
         self._veh_dims = {}
-        self._ped_stopped = False
-        self._ped_stop_counter = 0
-        self._ped_hesitant_phase = 0
-        self._ped_hesitant_counter = 0
+        self._ped_script_state.clear()
+        self._crossing_shapes = None  # re-read from SUMO after each restart
         self._ped_style_assignments.clear()
         self._cached_imperfection.clear()
         self._prev_action = None
@@ -952,15 +949,17 @@ class SumoEnv(_make_gym()):
 
             ped_pos = np.array(pos, dtype=float)
             dist = np.linalg.norm(ped_pos - ego_pos) + 1e-6
-            # Pedestrian d_cz: distance along bar to crosswalk region
-            if abs(ped_pos[0]) < 5.0 and abs(ped_pos[1]) < 10.0:
-                ped_d_cz = 0.0  # already in crosswalk
-            else:
-                ped_d_cz = max(0.0, abs(ped_pos[0]) - 5.0)
+            # B4: SUMO's own geometry. On a crossing lane (:center_c*) the
+            # pedestrian is in the crosswalk: d_cz = 0, absolute priority.
+            # Otherwise d_cz = distance to the nearest crossing.
+            try:
+                ped_road = traci.person.getRoadID(pid)
+            except Exception:
+                ped_road = ""
+            in_crosswalk = ped_road.startswith(":center_c")
+            ped_d_cz = 0.0 if in_crosswalk else self._dist_to_nearest_crossing(ped_pos)
             sigma_i = float(np.clip(dist / 50.0, 0.05, 1.0))
             nu_i = self._compute_los(ego_pos, ped_pos, pid)
-            # Pedestrian ROW: absolute priority when in crosswalk
-            in_crosswalk = abs(ped_pos[0]) < 8.0 and abs(ped_pos[1]) < 10.0
             pi_row_ped = 1.0 if in_crosswalk else 0.5
 
             # State ablation: override per-agent visibility
@@ -982,6 +981,37 @@ class SumoEnv(_make_gym()):
                 "chi": 1.0, "pi_row": pi_row_ped,
             })
         return agents
+
+    def _get_crossing_shapes(self) -> list[np.ndarray]:
+        """Centre-line polylines of the junction's pedestrian crossings (B4)."""
+        if self._crossing_shapes is None:
+            shapes = []
+            try:
+                for lid in traci.lane.getIDList():
+                    if lid.startswith(":center_c"):
+                        shapes.append(np.asarray(traci.lane.getShape(lid), dtype=float))
+            except Exception:
+                pass
+            self._crossing_shapes = shapes
+        return self._crossing_shapes
+
+    def _dist_to_nearest_crossing(self, p: np.ndarray) -> float:
+        """Distance from p to the nearest crossing centre line (B4).
+
+        Falls back to the distance to the junction centre when the network has
+        no crossings.
+        """
+        shapes = self._get_crossing_shapes()
+        p = np.asarray(p, dtype=float)
+        if not shapes:
+            return float(np.linalg.norm(p - self._junction_offset))
+        best = np.inf
+        for shape in shapes:
+            for a, b in zip(shape[:-1], shape[1:]):
+                ab = b - a
+                t = float(np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-12), 0.0, 1.0))
+                best = min(best, float(np.linalg.norm(p - (a + t * ab))))
+        return best
 
     def _compute_los(self, ego_pos: np.ndarray, agent_pos: np.ndarray, agent_id: str) -> float:
         """Compute line-of-sight visibility. Returns 1.0 if clear, decays if occluded."""
@@ -1291,60 +1321,59 @@ class SumoEnv(_make_gym()):
             ttc = min(ttc, ttc_np(dp[0], dp[1], dv[0], dv[1]))  # B3
         return ttc
 
+    PED_SCRIPT_RADIUS = 12.0  # m from the junction centre where scripted styles act
+
     def _apply_ped_behavior(self):
-        """Apply pedestrian behavior overrides (stop_midway, hesitant)."""
-        if not self._behavior or not self._behavior.pedestrian:
+        """Apply the scripted pedestrian styles (stop_midway, hesitant).
+
+        B4: "near the junction" is measured from the junction centre
+        (self._junction_offset), not from the origin, and every pedestrian
+        with a scripted style is handled, each with its own state.
+        """
+        if not self._behavior:
             return
-        pb = self._behavior.pedestrian
-        if "ped0" not in traci.person.getIDList():
-            return
+        configs = {"ped0": self._behavior.pedestrian, "ped1": self._behavior.pedestrian2,
+                   "ped2": self._behavior.pedestrian3}
+        present = set(traci.person.getIDList())
+        for pid, pb in configs.items():
+            if pb is None or pid not in present or not (pb.stop_midway or pb.hesitant):
+                continue
+            st = self._ped_script_state.setdefault(pid, {"phase": 0, "counter": 0})
+            ped_pos = np.asarray(traci.person.getPosition(pid), dtype=float)
+            near_center = float(np.linalg.norm(ped_pos - self._junction_offset)) < self.PED_SCRIPT_RADIUS
 
-        ped_pos = traci.person.getPosition("ped0")
-        near_center = abs(ped_pos[0]) < 12 and abs(ped_pos[1]) < 12
+            if pb.stop_midway:
+                # phase 0: walking; 1: stopped; 2: done (resumed)
+                if st["phase"] == 0 and near_center:
+                    st["phase"], st["counter"] = 1, int(round(pb.stop_duration / self.dt))
+                    self._set_person_speed(pid, 0.0)
+                elif st["phase"] == 1:
+                    st["counter"] -= 1
+                    if st["counter"] <= 0:
+                        st["phase"] = 2
+                        self._set_person_speed(pid, pb.ped_speed)
+            elif pb.hesitant:
+                # phase 0: walking; 1: stopped 1.5 s; 2: creeping at 30 % for 1 s; 3: done
+                if st["phase"] == 0 and near_center:
+                    st["phase"], st["counter"] = 1, int(round(1.5 / self.dt))
+                    self._set_person_speed(pid, 0.0)
+                elif st["phase"] == 1:
+                    st["counter"] -= 1
+                    if st["counter"] <= 0:
+                        st["phase"], st["counter"] = 2, int(round(1.0 / self.dt))
+                        self._set_person_speed(pid, pb.ped_speed * 0.3)
+                elif st["phase"] == 2:
+                    st["counter"] -= 1
+                    if st["counter"] <= 0:
+                        st["phase"] = 3
+                        self._set_person_speed(pid, pb.ped_speed)
 
-        if pb.stop_midway:
-            if near_center and not self._ped_stopped:
-                self._ped_stopped = True
-                self._ped_stop_counter = int(pb.stop_duration / self.dt)
-                try:
-                    traci.person.setSpeed("ped0", 0.0)
-                except Exception:
-                    pass
-            if self._ped_stopped and self._ped_stop_counter > 0:
-                self._ped_stop_counter -= 1
-            elif self._ped_stopped and self._ped_stop_counter <= 0:
-                self._ped_stopped = False
-                try:
-                    traci.person.setSpeed("ped0", pb.ped_speed)
-                except Exception:
-                    pass
-
-        elif pb.hesitant:
-            if self._ped_hesitant_phase == 0:
-                if near_center:
-                    self._ped_hesitant_phase = 1
-                    self._ped_hesitant_counter = int(1.5 / self.dt)
-                    try:
-                        traci.person.setSpeed("ped0", 0.0)
-                    except Exception:
-                        pass
-            elif self._ped_hesitant_phase == 1:
-                self._ped_hesitant_counter -= 1
-                if self._ped_hesitant_counter <= 0:
-                    self._ped_hesitant_phase = 2
-                    self._ped_hesitant_counter = int(1.0 / self.dt)
-                    try:
-                        traci.person.setSpeed("ped0", pb.ped_speed * 0.3)
-                    except Exception:
-                        pass
-            elif self._ped_hesitant_phase == 2:
-                self._ped_hesitant_counter -= 1
-                if self._ped_hesitant_counter <= 0:
-                    self._ped_hesitant_phase = 3
-                    try:
-                        traci.person.setSpeed("ped0", pb.ped_speed)
-                    except Exception:
-                        pass
+    @staticmethod
+    def _set_person_speed(pid: str, speed: float) -> None:
+        try:
+            traci.person.setSpeed(pid, float(speed))
+        except Exception:
+            pass
 
     def _apply_action(self, action: int):
         """Apply RL action to ego vehicle. Actions are behavioral modes."""
