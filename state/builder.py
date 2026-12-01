@@ -33,6 +33,16 @@ def _wrap(angle: float) -> float:
     return np.arctan2(np.sin(angle), np.cos(angle))
 
 
+def sumo_angle_to_psi(angle_deg: float) -> float:
+    """Convert a SUMO angle to a math heading (B1).
+
+    SUMO's getAngle returns degrees clockwise from north. Every consumer of psi
+    forms (cos psi, sin psi), i.e. radians counter-clockwise from east (+x).
+    Returns a value in [-pi, pi]: north -> pi/2, east -> 0, south -> -pi/2, west -> +-pi.
+    """
+    return float(_wrap(np.pi / 2 - np.radians(angle_deg)))
+
+
 class StateBuilder:
     """Build full continuous state: ego, geom, vis, per-agent features."""
 

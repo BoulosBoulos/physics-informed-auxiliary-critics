@@ -1,0 +1,12 @@
+# Changes from v1 to v2
+
+Every change that can affect results, in commit order. IDs refer to `docs/HANDOFF_VERA.md` (B, D, E) and `docs/REVIEW_V2.md` (N). Results in `results_v2/` are not comparable with v1 results.
+
+| ID | Change | Affects | Test |
+|---|---|---|---|
+| B27 | Pin `eclipse-sumo==1.26.0` and `traci==1.26.0` in `requirements.txt` | reproducibility | (environment) |
+| B1 | SUMO angles converted with `ψ = wrap(π/2 − radians(angle))` via `state.builder.sumo_angle_to_psi`, at the ego, vehicle and pedestrian sites in `env/sumo_env.py`. All consumers already used the math convention, so this corrects relative positions and velocities in the ego frame, CPA/TTC (observation, risk reward, rule-based gate, ξ), e_ψ, the sign of ψ̇ and κ, and the intent-history features. | observation, reward, ξ, rule-based policy | `tests/test_b1_heading.py` |
+
+## Notes for the regression probes
+
+- `tools/handoff/probes/probe_env.py:93–96` recomputes the old and the corrected heading from SUMO's raw angle; it does not read the environment's ψ, so its `heading_cos_code` stays ≈ 0 after B1. Patch it to read `info["raw_obs"]` before the final regression run. After B1, the environment's ψ gives a mean displacement cosine above 0.98 (`test_heading_matches_displacement`).

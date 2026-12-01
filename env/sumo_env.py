@@ -33,7 +33,7 @@ try:
 except ImportError:
     yaml = None
 
-from state.builder import StateBuilder, _rot2d, _wrap
+from state.builder import StateBuilder, _rot2d, _wrap, sumo_angle_to_psi
 from scenario.behavior_sampler import BehaviorSampler, BehaviorConfig, PED_SYNTHETIC_SIGMA
 
 ACTION_NAMES = ["STOP", "CREEP", "YIELD", "GO", "ABORT"]
@@ -807,7 +807,7 @@ class SumoEnv(_make_gym()):
         angle = traci.vehicle.getAngle(self.EGO_ID)
         speed = traci.vehicle.getSpeed(self.EGO_ID)
         accel = traci.vehicle.getAcceleration(self.EGO_ID)
-        psi = np.radians(angle)
+        psi = sumo_angle_to_psi(angle)
         psi_dot = 0.0
         if self._prev_psi is not None and self.dt > 0:
             dpsi = np.arctan2(np.sin(psi - self._prev_psi), np.cos(psi - self._prev_psi))
@@ -882,7 +882,7 @@ class SumoEnv(_make_gym()):
 
             agents.append({
                 "id": vid, "p": np.array(pos, dtype=float),
-                "psi": np.radians(angle), "v": speed, "a": accel,
+                "psi": sumo_angle_to_psi(angle), "v": speed, "a": accel,
                 "type": atype, "nu": nu_i, "sigma": sigma_i,
                 "sigma_driver": sigma_driver_i,
                 "d_cz": d_cz_i, "d_exit": d_exit_i,
@@ -894,7 +894,7 @@ class SumoEnv(_make_gym()):
             speed = traci.person.getSpeed(pid)
             try:
                 ped_angle = traci.person.getAngle(pid)
-                ped_psi = np.radians(ped_angle)
+                ped_psi = sumo_angle_to_psi(ped_angle)
             except Exception:
                 ped_psi = 0.0
 
