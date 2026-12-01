@@ -19,7 +19,9 @@ import sumo  # noqa: F401
 
 try:
     import torch
-    torch.set_num_threads(2)
+    # Threads per process: 2 by default; job runners set TORCH_NUM_THREADS=1 when
+    # running many jobs in parallel (oversubscribed PyTorch threads busy-wait).
+    torch.set_num_threads(int(__import__("os").environ.get("TORCH_NUM_THREADS", "2")))
 except ImportError:
     torch = None
 
