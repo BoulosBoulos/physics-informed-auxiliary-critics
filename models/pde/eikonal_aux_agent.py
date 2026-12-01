@@ -79,7 +79,7 @@ class EikonalAuxAgent:
         w_distill: float = 0.5,
         beta_KL: float = 0.1,
         tau: float = 1.0,
-        T_max: float = 100.0,
+        T_max: float = 600.0,  # B20: >= the 500-step episode limit
         # Step 7C/7D: Kendall et al. 2018 uncertainty weighting (Step 7D: BC/GROUND only).
         log_sigma_init: float = 0.0,        # σ_i = exp(log_sigma_init); =1 by default
         # Step 7D: Augmented Lagrangian for the L_eik constraint (Bertsekas 1996;
@@ -264,10 +264,16 @@ class EikonalAuxAgent:
         Buffers are FIFO with capacity self.replay_buffer_size; oldest
         entries are evicted when full.
         """
+        # B20: must be called once per iteration with the FULL rollout in
+        # collection order (experiments/pde/train_eikonal_aux.py does this
+        # before the minibatch loop); v1 called it from train_step on shuffled
+        # minibatches, eight times per iteration. Episode ends come from
+        # done_arr (v1 read a "done" key that does not exist, so timeouts never
+        # ended a segment).
         n = xi_t.shape[0]
         succ = np.asarray(extra.get("success_terminal", []), dtype=bool)
         coll = np.asarray(extra.get("collision_terminal", []), dtype=bool)
-        done = np.asarray(extra.get("done", []), dtype=bool)
+        done = np.asarray(extra.get("done_arr", extra.get("done", [])), dtype=bool)
         # Pad / truncate masks to length n
         def _fix(arr):
             if len(arr) < n:
@@ -350,7 +356,7 @@ class EikonalAuxAgent:
         return states, targets
 
     @staticmethod
-    def _compute_grounding_data(
+    def _compute_grounding_data(  # not used (B20: buffers come from update_replay_buffers)
         extra: dict, xi_t: torch.Tensor, T_max: float,
     ) -> tuple[torch.Tensor | None, torch.Tensor | None]:
         """Build (states, T_obs) pairs for L_ground.
@@ -505,11 +511,8 @@ class EikonalAuxAgent:
             xi_t = torch.FloatTensor(xi_np).to(self.device)
             xi_colloc = sample_collocation(xi_t, ratio_real=self.collocation_ratio)
 
-            # Step 7C: append current rollout's terminal/intermediate samples
-            # to the replay buffers BEFORE sampling for L_bc / L_ground. New
-            # data is therefore visible to this iter's loss; oldest data
-            # evicted when buffers reach capacity. See math derivation §9.4.
-            self.update_replay_buffers(extra, xi_t)
+            # B20: the replay buffers are filled once per iteration, from the
+            # full rollout in order, by the training loop (not per minibatch).
 
             # ---- Term 1: L_eik (PDE residual) ----
             rho = eikonal_residual_toa(

@@ -164,7 +164,7 @@ def main():
         w_distill=_pick(args.w_distill, "w_distill", 0.5),
         beta_KL=_pick(args.beta_KL, "beta_KL", 0.1),
         tau=_pick(args.tau_distill, "tau", 1.0),
-        T_max=_pick(args.T_max, "T_max", 100.0),
+        T_max=_pick(args.T_max, "T_max", 600.0),
         # Phase 3F-A Step 7C: Kendall uncertainty weighting (BC, GROUND only in 7D)
         # + replay buffers.
         log_sigma_init=_pick(args.log_sigma_init, "log_sigma_init", 0.0),
@@ -287,6 +287,10 @@ def main():
         rollout_time = time.time() - rollout_t0
         env_step_time = float(extra.get("env_step_time", rollout_time))
         step += n_steps
+        # B20: fill the Eikonal replay buffers once per iteration, from the full
+        # rollout in collection order (episode boundaries intact)
+        if extra and "xi_curr" in extra:
+            policy.update_replay_buffers(extra, torch.as_tensor(extra["xi_curr"], dtype=torch.float32))
 
         learn_t0 = time.time()
         residual_compute_time = 0.0

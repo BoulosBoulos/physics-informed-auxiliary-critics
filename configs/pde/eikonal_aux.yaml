@@ -28,7 +28,7 @@ replay_batch_size: 256    # minibatch size sampled per buffer per iter
 w_distill: 0.5            # weight for L_distill (KL π_θ || π_eik)
 beta_KL: 0.1              # KL strength inside L_distill
 tau: 1.0                  # softmax temperature for A_eik in π_eik
-T_max: 100.0              # finite-horizon collision-boundary anchor (timesteps)
+T_max: 600.0              # B20: collision anchor and success horizon (timesteps); >= 500-step episode limit
 v_min: 0.5                # numerical floor for v_eff in c(xi)
 
 # Existing critic knobs retained:
