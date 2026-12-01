@@ -36,6 +36,15 @@ except ImportError:
 from state.builder import StateBuilder, _rot2d, _wrap, sumo_angle_to_psi
 from state.ttc import ttc_np, T_CAP
 from state.caps import tau_np
+
+try:
+    from sumolib.miscutils import getFreeSocketPort as sumolib_free_port
+except Exception:  # pragma: no cover
+    def sumolib_free_port():
+        import socket
+        with socket.socket() as s_:
+            s_.bind(("", 0))
+            return s_.getsockname()[1]
 from env.contact import EGO_MARGIN, PED_RADIUS, vehicle_rect, rects_overlap, disc_touches_rect
 from scenario.behavior_sampler import BehaviorSampler, BehaviorConfig, PED_SYNTHETIC_SIGMA
 
@@ -424,7 +433,33 @@ class SumoEnv(_make_gym()):
             gui_settings = os.path.join(self.scenario_dir, "t_gui.xml")
             if os.path.isfile(gui_settings):
                 cmd.extend(["--gui-settings-file", gui_settings])
-        traci.start(cmd)
+        self._launch_sumo(cmd)
+
+    SUMO_CONNECT_WAIT = 0.05   # s between connection attempts (traci.start: 1 s)
+    SUMO_CONNECT_TIMEOUT = 60.0
+
+    def _launch_sumo(self, cmd: list) -> None:
+        """Start SUMO and connect, polling every SUMO_CONNECT_WAIT seconds (E2-lite).
+
+        Equivalent to traci.start(cmd): same command plus a free --remote-port,
+        same default connection label, and traci.close() still ends the process.
+        traci.start always waits 1 s between attempts, and SUMO is rarely
+        listening at the first one, so every reset lost about 1 s.
+        """
+        import contextlib
+        import io
+        import subprocess
+
+        from traci import connection as _tc
+        if _tc.has("default"):  # same guard as traci.start
+            raise traci.TraCIException("Connection 'default' is already active.")
+        port = sumolib_free_port()
+        proc = subprocess.Popen(cmd + ["--remote-port", str(port)])
+        retries = int(self.SUMO_CONNECT_TIMEOUT / self.SUMO_CONNECT_WAIT)
+        with contextlib.redirect_stdout(io.StringIO()):  # silence the retry messages
+            traci.connect(port, numRetries=retries, proc=proc,
+                          waitBetweenRetries=self.SUMO_CONNECT_WAIT, label="default")
+        traci.switch("default")
 
     def _close_sumo(self):
         try:
