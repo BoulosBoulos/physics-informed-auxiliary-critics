@@ -51,7 +51,9 @@ def collect_rollouts(env, policy, n_steps: int, gamma: float, gae_lambda: float)
     n_timeouts = 0
     n_aborts = 0
     episode_lengths = []
+    episode_returns = []  # B24: undiscounted return of each completed episode
     current_ep_len = 0
+    current_ep_return = 0.0
     current_ep_steps = []
     completed_collision_episodes = []
 
@@ -113,6 +115,7 @@ def collect_rollouts(env, policy, n_steps: int, gamma: float, gae_lambda: float)
             "terminal_flag": int(bool(done) and bool(info.get("collision", False))),
         })
         current_ep_len += 1
+        current_ep_return += float(reward)
 
         built_post = info.get("built", {})
         xi_post = pde_builder.build(built_post, info)
@@ -135,6 +138,7 @@ def collect_rollouts(env, policy, n_steps: int, gamma: float, gae_lambda: float)
         if done:
             n_episodes += 1
             episode_lengths.append(current_ep_len)
+            episode_returns.append(current_ep_return)
             if info.get("collision"):
                 n_collisions += 1
                 completed_collision_episodes.append({
@@ -154,6 +158,7 @@ def collect_rollouts(env, policy, n_steps: int, gamma: float, gae_lambda: float)
                     n_timeouts += 1
 
             current_ep_len = 0
+            current_ep_return = 0.0
             current_ep_steps = []
 
             bcfg = info.get("behavior")
@@ -259,6 +264,9 @@ def collect_rollouts(env, policy, n_steps: int, gamma: float, gae_lambda: float)
     extra["n_timeouts"] = int(n_timeouts)
     extra["n_aborts"] = int(n_aborts)
     extra["mean_episode_length"] = float(np.mean(episode_lengths)) if episode_lengths else 0.0
+    # B24: NaN when no episode finished in this rollout (the unfinished one is not counted)
+    extra["episode_returns"] = list(episode_returns)
+    extra["mean_episode_return"] = float(np.mean(episode_returns)) if episode_returns else float("nan")
     extra["completed_collision_episodes"] = completed_collision_episodes
 
     return obs_arr, actions_arr, log_probs_arr, returns, advantages, extra, hidden_arr

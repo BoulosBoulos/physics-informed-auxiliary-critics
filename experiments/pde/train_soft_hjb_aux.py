@@ -246,7 +246,7 @@ def main():
             [c / total_actions for c in action_counts] if total_actions > 0 else [0.0] * 5
         )
         n_eps = int(extra.get("n_episodes", 0))
-        mean_reward_iter = float(np.sum(returns_arr) / max(n_eps, 1)) if n_eps > 0 else float(np.mean(returns_arr))
+        mean_reward_iter = float(extra.get("mean_episode_return", float("nan")))  # B24
         mean_ep_len = float(extra.get("mean_episode_length", 0.0))
         L_residual_opt = float(metrics.get("soft_residual_mean", 0.0))
         L_distill_iter = float(metrics.get("distill_loss", 0.0))

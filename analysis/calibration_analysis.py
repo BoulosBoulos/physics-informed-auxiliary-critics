@@ -96,7 +96,7 @@ def evaluate_convergence_v1(metrics_df: pd.DataFrame) -> dict:
         return base
     df = metrics_df.sort_values("total_steps").reset_index(drop=True)
     total_steps = df["total_steps"].to_numpy(dtype=float)
-    rewards = df["mean_reward"].to_numpy(dtype=float)
+    rewards = df["mean_episode_return"].to_numpy(dtype=float)
     n_eps = df["n_episodes"].to_numpy(dtype=float)
     n_eps_safe = np.where(n_eps > 0, n_eps, 1.0)
     collision_rates = df["n_collisions"].to_numpy(dtype=float) / n_eps_safe
@@ -329,7 +329,7 @@ def _compute_per_method_seedmean(runs_for_method_scen, smooth_steps_eq_iters: in
     n_iter = min(len(r["df"]) for r in runs_for_method_scen)
     if n_iter < 2:
         return None, None, None
-    rewards_mat = np.stack([r["df"]["mean_reward"].iloc[:n_iter].to_numpy(dtype=float) for r in runs_for_method_scen])
+    rewards_mat = np.stack([r["df"]["mean_episode_return"].iloc[:n_iter].to_numpy(dtype=float) for r in runs_for_method_scen])
     n_eps_mat = np.stack([np.where(r["df"]["n_episodes"].iloc[:n_iter] > 0,
                                    r["df"]["n_episodes"].iloc[:n_iter], 1.0).astype(float)
                           for r in runs_for_method_scen])
@@ -417,7 +417,7 @@ def plot_calibration_curves(analysis: dict, output_root: Path) -> list[Path]:
             ax.plot(steps, mean_r, label=scen, linewidth=1.5)
         ax.set_title(METHOD_LABELS.get(method, method))
         ax.legend(); ax.grid(alpha=0.3)
-        ax.set_ylabel("mean_reward")
+        ax.set_ylabel("mean_episode_return")
     axes[-1, 0].set_xlabel("training step")
     fig.tight_layout()
     for ext in ("png", "pdf"):

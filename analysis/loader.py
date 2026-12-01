@@ -299,7 +299,7 @@ def _build_wide_row(
         last = metrics_df.iloc[-1]
         for col in ("L_total", "L_policy", "L_value",
                     "L_residual_optimality", "L_residual_safety",
-                    "L_distill", "mean_reward"):
+                    "L_distill", "mean_episode_return"):
             row[f"final_{col}"] = float(last[col]) if col in metrics_df.columns else None
     # Final-window outcome metrics.
     fm = metrics_mod.compute_final_metrics(metrics_df, FINAL_WINDOW_FRAC)

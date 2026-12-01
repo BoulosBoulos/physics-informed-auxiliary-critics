@@ -49,7 +49,7 @@ METRICS_COLUMNS = [
     "L_residual_optimality",
     "L_residual_safety",
     "L_distill",
-    "mean_reward",
+    "mean_episode_return",  # B24: v1 "mean_reward" was sum(GAE returns)/n_episodes
     "mean_episode_length",
     "n_episodes",
     "n_collisions",

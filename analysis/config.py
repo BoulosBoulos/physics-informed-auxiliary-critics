@@ -93,7 +93,7 @@ EXPECTED_METRICS_COLUMNS = (
     "residual_compute_time_seconds",
     "L_total", "L_policy", "L_value", "L_entropy",
     "L_residual_optimality", "L_residual_safety", "L_distill",
-    "mean_reward", "mean_episode_length", "n_episodes",
+    "mean_episode_return", "mean_episode_length", "n_episodes",
     "n_collisions", "n_successes", "n_timeouts", "n_aborts",
     "action_dist_stop", "action_dist_creep", "action_dist_yield",
     "action_dist_go", "action_dist_abort",

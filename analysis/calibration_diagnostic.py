@@ -85,14 +85,14 @@ def final_window_stats(df: pd.DataFrame, window_steps: int = CONVERGENCE_WINDOW_
     win = df.loc[mask]
     if len(win) < 2:
         return None
-    rewards = win["mean_reward"].to_numpy()
+    rewards = win["mean_episode_return"].to_numpy()
     coll = win["collision_rate"].to_numpy()
     last5 = df.tail(5)
     return {
         "n_iters_in_window": int(len(win)),
         "first_step_in_window": int(win["total_steps"].iloc[0]),
         "last_step_in_window": int(win["total_steps"].iloc[-1]),
-        "final_mean_reward_last5": float(last5["mean_reward"].mean()),
+        "final_mean_reward_last5": float(last5["mean_episode_return"].mean()),
         "final_collision_rate_last5": float(last5["collision_rate"].mean()),
         "reward_window_mean": float(rewards.mean()),
         "reward_window_std": float(rewards.std(ddof=1)),
@@ -125,7 +125,7 @@ def plot_all_runs_per_cell(out_dir: Path):
                 if df is None or len(df) == 0:
                     continue
                 steps = df["total_steps"]
-                r_smooth = rolling_steps(steps, df["mean_reward"], ROLL_STEPS)
+                r_smooth = rolling_steps(steps, df["mean_episode_return"], ROLL_STEPS)
                 c_smooth = rolling_steps(steps, df["collision_rate"], ROLL_STEPS)
                 color = SEED_COLOR[seed]
                 ax_r.plot(steps, r_smooth, color=color, label=f"seed {seed}", linewidth=1.2, alpha=0.85)
@@ -300,8 +300,8 @@ def quick_2dense_summary() -> List[str]:
             df = load_run(method, "2_dense", seed)
             if df is None:
                 continue
-            head_means.append(float(df["mean_reward"].head(10).mean()))
-            tail_means.append(float(df["mean_reward"].tail(10).mean()))
+            head_means.append(float(df["mean_episode_return"].head(10).mean()))
+            tail_means.append(float(df["mean_episode_return"].tail(10).mean()))
         if head_means:
             h = np.mean(head_means)
             t = np.mean(tail_means)

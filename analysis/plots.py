@@ -74,7 +74,7 @@ def _ordered_methods(present: Iterable[str]) -> list[str]:
 def plot_training_curves(
     long_df: pd.DataFrame, output_dir: Path,
     formats: Iterable[str] = ("pdf", "html"),
-    metrics: Iterable[str] = ("mean_reward", "L_residual_optimality",
+    metrics: Iterable[str] = ("mean_episode_return", "L_residual_optimality",
                               "L_residual_safety", "L_distill"),
 ):
     """Per (scenario, maneuver, intent) cell: training curves for each metric,

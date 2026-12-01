@@ -45,7 +45,7 @@ def compute_final_metrics(
         "final_success_rate":   rate("n_successes"),
         "final_timeout_rate":   rate("n_timeouts"),
         "final_abort_rate":     rate("n_aborts"),
-        "final_mean_reward":    float(window["mean_reward"].mean()) if "mean_reward" in window else None,
+        "final_mean_reward":    float(window["mean_episode_return"].mean()) if "mean_episode_return" in window else None,
         "mean_action_dist_stop":  float(window["action_dist_stop"].mean())  if "action_dist_stop"  in window else None,
         "mean_action_dist_creep": float(window["action_dist_creep"].mean()) if "action_dist_creep" in window else None,
         "mean_action_dist_yield": float(window["action_dist_yield"].mean()) if "action_dist_yield" in window else None,
