@@ -357,6 +357,10 @@ def main():
     parser.add_argument("--save_failures", action="store_true",
                         help="Save trajectory CSVs for episodes that end in collision")
     parser.add_argument("--max_failures", type=int, default=10)
+    parser.add_argument("--modes", nargs="+", default=["deterministic"],
+                        choices=["deterministic", "stochastic"],
+                        help="B26: evaluation modes. The primary metric (v2) is deterministic; "
+                             "pass 'deterministic stochastic' for both.")
     # SPEC_PHASE_2_FOLLOWUP Step 1: architecture override flags. Default=None
     # so we can distinguish "user didn't specify" from "user passed value
     # matching YAML." Resolution precedence in _resolve_architecture():
@@ -433,7 +437,7 @@ def main():
 
     all_results = {}
     for seed in args.seeds:
-        for mode, det in [("deterministic", True), ("stochastic", False)]:
+        for mode, det in [(m, m == "deterministic") for m in args.modes]:
             print(f"Eval seed={seed} [{mode}]...")
             m, per_ep_rows, coll_eps = eval_model(
                 env, policy, args.episodes, det, seed,
