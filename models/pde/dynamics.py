@@ -19,8 +19,14 @@ from models.pde.state_builder import (
 )
 
 def _smooth_clamp_nonneg(x: torch.Tensor, eps: float = 0.1) -> torch.Tensor:
-    """Smooth approximation of torch.clamp(x, min=0). Has non-zero gradient everywhere."""
-    return 0.5 * (x + torch.sqrt(x ** 2 + eps ** 2)) - eps / 2
+    """Clamp at 0 (B18: now a hard clamp).
+
+    v1 used 0.5 (x + sqrt(x^2 + eps^2)) - eps/2, which tends to -eps/2 for large
+    negative x, so distances could go negative. The surrogate never needs
+    gradients (U is differentiated only with respect to its input at xi), so a
+    hard clamp is exact. The name is kept for the existing call sites.
+    """
+    return torch.clamp(x, min=0.0)
 
 
 NOMINAL_ACCEL = {
@@ -68,8 +74,9 @@ class BehavioralDynamics:
     def _nominal_accel(self, v: torch.Tensor, action: int) -> torch.Tensor:
         if action == 0:    # STOP
             return torch.full_like(v, -self.a_brake)
-        elif action == 1:  # CREEP
-            return torch.clamp(self.v_creep - v, -0.5, 0.5)
+        elif action == 1:  # CREEP (B17: as in the env, toward v_creep at +0.5 / -1.0 m/s^2,
+            #                 without overshooting it within the step)
+            return torch.clamp((self.v_creep - v) / self.dt, -1.0, 0.5)
         elif action == 2:  # YIELD
             return torch.full_like(v, -0.5)
         elif action == 3:  # GO

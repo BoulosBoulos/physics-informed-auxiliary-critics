@@ -102,6 +102,12 @@ class ReducedPDEState:
             start = 12 + i * N_AGENT_FEAT
             xi[start:start + N_AGENT_FEAT] = f_agents[i].astype(np.float32)
 
+        # B19: TTC_min over the same tracked agents that f_a(xi) uses (the three
+        # slots, mask = 1; 10 s if none), not the env's minimum over all agents.
+        ttcs = [xi[12 + i * N_AGENT_FEAT + 13] for i in range(self.n_agents)
+                if xi[12 + i * N_AGENT_FEAT + 21] > 0.5]
+        xi[IDX_TTC_MIN] = float(min(ttcs)) if ttcs else 10.0
+
         xi[IDX_POTHOLE] = float(raw.get("d_pothole", 100.0))
 
         return xi
