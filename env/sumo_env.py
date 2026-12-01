@@ -817,6 +817,7 @@ class SumoEnv(_make_gym()):
                 self._ego_exit_xy = np.array([-self._bar_len, 0.0])
             else:  # stem_out
                 self._ego_exit_xy = np.array([0.0, -self._stem_len])
+        self._init_route_geometry()
         self._distance_to_exit_prev = self._compute_d_route_to_exit()
         self._d_exit_initial = self._distance_to_exit_prev
         self._cum_shaping_episode = 0.0
@@ -845,49 +846,48 @@ class SumoEnv(_make_gym()):
 
         return state.astype(np.float32), info
 
+    def _init_route_geometry(self) -> None:
+        """Record the ego's route geometry once per episode (B7).
+
+        Distances along the route are then measured with SUMO's odometer
+        (traci.vehicle.getDistance), so they are exact on internal junction
+        lanes too and never increase while the ego drives forward:
+          - _route_to_stop: from the reset position to the end of the start
+            edge (the stop line, where the junction begins);
+          - _route_to_exit: from the reset position to the end of the exit
+            edge, i.e. the end of the route.
+        """
+        self._odo0 = 0.0
+        self._route_to_stop = 0.0
+        self._route_to_exit = 0.0
+        if self.EGO_ID not in traci.vehicle.getIDList():
+            return
+        self._odo0 = float(traci.vehicle.getDistance(self.EGO_ID))
+        edge = traci.vehicle.getRoadID(self.EGO_ID)
+        pos = float(traci.vehicle.getLanePosition(self.EGO_ID))
+        start_len = float(traci.lane.getLength(traci.vehicle.getLaneID(self.EGO_ID)))
+        self._route_to_stop = max(0.0, start_len - pos)
+        exit_len = float(traci.lane.getLength(f"{self._ego_exit_edge}_0"))
+        d = traci.simulation.getDistanceRoad(edge, pos, self._ego_exit_edge, exit_len, isDriving=True)
+        if d is None or not (0.0 <= d < 1e6):
+            raise RuntimeError(f"no driving route from {edge} to {self._ego_exit_edge}")
+        self._route_to_exit = float(d)
+
+    def _route_travelled(self) -> float:
+        """Distance driven along the route since reset (odometer)."""
+        return max(0.0, float(traci.vehicle.getDistance(self.EGO_ID)) - self._odo0)
+
     def _compute_d_route_to_exit(self) -> float:
-        """Phase 31 Stage 1D fix: route distance from ego to maneuver exit.
+        """Route distance from the ego to the end of its route (B7).
 
-        Uses SUMO's getDistanceRoad for the driving (route-following) distance.
-        Replaces the Euclidean Φ(s) = -|x_ego - x_exit| of Stage 1C, which
-        allowed the agent to farm the (1-γ) drift by hovering near the exit.
-        Route distance forces the agent to actually drive through the route.
-
-        Returns 0.0 when ego has cleared the simulation (success-by-departure).
-        On internal junction edges (":center..."), TraCI's getDistanceRoad
-        cannot resolve a route, so we fall back to the remaining length of
-        the exit edge (a tight upper bound at the moment of junction crossing).
+        Used for d_exit and for the potential-based shaping Phi(s) = -d_route.
+        Monotone along the route (v1 jumped to the full exit-edge length on
+        internal junction lanes). Returns 0.0 when the ego has left the
+        simulation.
         """
         if self.EGO_ID not in traci.vehicle.getIDList():
             return 0.0
-        try:
-            from_edge = traci.vehicle.getRoadID(self.EGO_ID)
-            from_pos = traci.vehicle.getLanePosition(self.EGO_ID)
-            to_edge = self._ego_exit_edge
-            try:
-                to_pos = traci.lane.getLength(f"{to_edge}_0")
-            except Exception:
-                to_pos = self._bar_len
-            if from_edge.startswith(":") or not from_edge:
-                # On an internal junction edge — getDistanceRoad doesn't
-                # resolve. Approximate as the full exit-edge length (small
-                # upper bound; the next non-internal step computes exactly).
-                return float(to_pos)
-            d = traci.simulation.getDistanceRoad(
-                from_edge, from_pos, to_edge, to_pos, isDriving=True,
-            )
-            if d is None or d < 0 or d > 1e6:
-                # No driving path resolved (off-route?). Fall back to a
-                # straight-line bound so shaping stays well-defined.
-                ego_xy = np.array(traci.vehicle.getPosition(self.EGO_ID), dtype=float)
-                return float(np.linalg.norm(ego_xy - self._ego_exit_xy))
-            return float(d)
-        except Exception:
-            try:
-                ego_xy = np.array(traci.vehicle.getPosition(self.EGO_ID), dtype=float)
-                return float(np.linalg.norm(ego_xy - self._ego_exit_xy))
-            except Exception:
-                return 0.0
+        return max(0.0, self._route_to_exit - self._route_travelled())
 
     def _get_ego(self) -> dict:
         if self.EGO_ID not in traci.vehicle.getIDList():
@@ -1089,29 +1089,18 @@ class SumoEnv(_make_gym()):
         edge = traci.vehicle.getRoadID(self.EGO_ID) if ego_present else ""
         lane_pos = traci.vehicle.getLanePosition(self.EGO_ID) if ego_present else 0.0
 
-        on_start_edge = self._ego_start_edge in edge if edge else False
-        on_exit_edge = self._ego_exit_edge in edge if edge else False
-        in_junction = (edge == "" or ":center" in edge or ":J" in edge) if edge else False
-
-        if on_start_edge:
-            edge_len = self._stem_len if "stem" in edge else self._bar_len
-            remaining = max(0, edge_len - lane_pos)
-            d_cz = max(0, remaining - 10)
-            d_stop = max(0, remaining - 5)
-            d_exit = remaining
-        elif in_junction:
-            d_cz = 0.0
-            d_stop = 0.0
-            d_exit = max(0, 10.0 - lane_pos) if lane_pos > 0 else 5.0
-        elif on_exit_edge:
-            d_cz = 0.0
-            d_stop = 0.0
-            exit_edge_len = self._stem_len if "stem" in edge else self._bar_len
-            d_exit = max(0, exit_edge_len - lane_pos)
+        # B7: distances along the ego's route from SUMO's real lane lengths and
+        # its odometer. The stop line is the end of the start edge, where the
+        # junction (and the conflict zone) begins, so d_stop = d_cz; both are 0
+        # once the ego is past it. d_exit is the distance to the end of the
+        # route and never increases.
+        if ego_present:
+            travelled = self._route_travelled()
+            d_stop = max(0.0, self._route_to_stop - travelled)
+            d_cz = d_stop
+            d_exit = max(0.0, self._route_to_exit - travelled)
         else:
-            d_cz = 0.0
-            d_stop = 0.0
-            d_exit = 0.0
+            d_cz = d_stop = d_exit = 0.0
 
         v_ego = float(ego.get("v", 0.0))
         psi_dot_ego = float(ego.get("psi_dot", 0.0))
