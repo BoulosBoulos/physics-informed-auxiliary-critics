@@ -40,3 +40,12 @@ Note: a finding first logged here as N5 (logged `mean_reward`) is already B24 in
 - **Effect.** One constant input per agent slot, and one constant ξ coordinate if χ enters ξ (check in Block 7). Harmless for learning, but the paper must not describe χ as informative.
 - **Proposed fix.** Either define it meaningfully (e.g. "the agent's path crosses the ego's path"), or leave it and document it as constant. Not a priority.
 
+
+## Deferred: look into after the brief's fixes (Vera, 1 Dec)
+
+### D-RB1. Rule-based reference cannot anticipate merges
+
+- **Observed** (B12 spot check, 2/stem_right, 20 episodes): all 3 contacts are merges. The ego turns right into the bar at ~11 m/s while a through car at ~13.8 m/s approaches; straight-line TTC stays at the 10 s cap during the turn and drops to ~0.3 s one step before contact.
+- **Cause.** The TTC gate extrapolates both agents in straight lines and never yields by right of way.
+- **Options to evaluate.** (1) Use the far-zone/near-zone split the v1 docstring describes: within a few metres of the conflict zone, CREEP unless no priority agent is approaching. (2) Gate on τ/Δτ (who reaches the conflict zone first) as well as TTC. (3) Leave the rule as is and describe the limitation.
+- **Constraint.** The rule-based policy is a reference baseline; any change must be decided before the main grid runs and described exactly in the paper.
