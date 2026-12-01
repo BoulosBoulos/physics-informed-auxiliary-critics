@@ -533,17 +533,23 @@ class SumoEnv(_make_gym()):
                 dep_pos = pb.depart_pos if pb.depart_pos is not None else 0.0
                 try:
                     edge_len = traci.lane.getLength(f"{from_edge}_0")
+                    if pb.depart_dist is not None:  # B13: real edge length, either direction
+                        dep_pos = edge_len - pb.depart_dist if from_edge.endswith("_in") else pb.depart_dist
                     dep_pos = float(np.clip(dep_pos, 0.0, max(0.0, edge_len - 1.0)))
                 except Exception:
                     dep_pos = float(np.clip(dep_pos, 0.0, max(0.0, self._bar_len - 2.0)))
                 traci.person.add("ped0", from_edge, pos=dep_pos, depart=pb.depart_time)
                 traci.person.appendWalkingStage("ped0", [from_edge, to_edge], arrivalPos=-1)
                 traci.person.setSpeed("ped0", pb.ped_speed)
+                # B13: walk at the style's speed; no extra SUMO speed factor (default ~N(1, 0.1))
+                traci.person.setSpeedFactor("ped0", 1.0)
             except Exception:
                 try:
                     traci.person.add("ped0", "left_in", pos=0.0, depart=pb.depart_time)
                     traci.person.appendWalkingStage("ped0", ["left_in", "right_out"], arrivalPos=-1)
                     traci.person.setSpeed("ped0", pb.ped_speed)
+                    # B13: walk at the style's speed; no extra SUMO speed factor (default ~N(1, 0.1))
+                    traci.person.setSpeedFactor("ped0", 1.0)
                 except Exception:
                     pass
             self._ped_style_assignments["ped0"] = pb.style
@@ -578,12 +584,16 @@ class SumoEnv(_make_gym()):
                 dep_pos2 = pb2.depart_pos if pb2.depart_pos is not None else 0.0
                 try:
                     edge_len = traci.lane.getLength(f"{from_edge2}_0")
+                    if pb2.depart_dist is not None:  # B13: real edge length, either direction
+                        dep_pos2 = edge_len - pb2.depart_dist if from_edge2.endswith("_in") else pb2.depart_dist
                     dep_pos2 = float(np.clip(dep_pos2, 0.0, max(0.0, edge_len - 1.0)))
                 except Exception:
                     dep_pos2 = float(np.clip(dep_pos2, 0.0, max(0.0, self._bar_len - 2.0)))
                 traci.person.add("ped1", from_edge2, pos=dep_pos2, depart=pb2.depart_time)
                 traci.person.appendWalkingStage("ped1", [from_edge2, to_edge2], arrivalPos=-1)
                 traci.person.setSpeed("ped1", pb2.ped_speed)
+                # B13: walk at the style's speed; no extra SUMO speed factor (default ~N(1, 0.1))
+                traci.person.setSpeedFactor("ped1", 1.0)
             except Exception:
                 pass
             self._ped_style_assignments["ped1"] = pb2.style
@@ -618,12 +628,16 @@ class SumoEnv(_make_gym()):
                 dep_pos3 = pb3.depart_pos if pb3.depart_pos is not None else 0.0
                 try:
                     edge_len = traci.lane.getLength(f"{from_edge3}_0")
+                    if pb3.depart_dist is not None:  # B13: real edge length, either direction
+                        dep_pos3 = edge_len - pb3.depart_dist if from_edge3.endswith("_in") else pb3.depart_dist
                     dep_pos3 = float(np.clip(dep_pos3, 0.0, max(0.0, edge_len - 1.0)))
                 except Exception:
                     dep_pos3 = float(np.clip(dep_pos3, 0.0, max(0.0, self._bar_len - 2.0)))
                 traci.person.add("ped2", from_edge3, pos=dep_pos3, depart=pb3.depart_time)
                 traci.person.appendWalkingStage("ped2", [from_edge3, to_edge3], arrivalPos=-1)
                 traci.person.setSpeed("ped2", pb3.ped_speed)
+                # B13: walk at the style's speed; no extra SUMO speed factor (default ~N(1, 0.1))
+                traci.person.setSpeedFactor("ped2", 1.0)
             except Exception:
                 pass
             self._ped_style_assignments["ped2"] = pb3.style

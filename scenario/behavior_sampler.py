@@ -68,6 +68,11 @@ class ActorBehavior:
     route_edges: str
     depart_time: float
     depart_pos: Optional[float] = None
+    # B13 (pedestrians): distance from the start position to the junction end
+    # of the start edge. The env converts it to a lane position with the real
+    # edge length: length - d on *_in edges (position 0 at the far end), d on
+    # *_out edges (position 0 at the junction).
+    depart_dist: Optional[float] = None
     max_speed: float = 13.89
     accel: float = 2.5
     decel: float = 5.0
@@ -227,6 +232,50 @@ ADVERSARIAL_PED_STYLES = ["running", "stop_midway", "hesitant", "distracted_slow
 
 NOMINAL_MOTO_STYLES = ["nominal", "cautious", "yield_to_ego"]
 ADVERSARIAL_MOTO_STYLES = ["aggressive_fast", "late_brake", "swerving"]
+
+
+PED_MIN_START_GAP = 2.5  # m between pedestrians starting on the same edge (B13)
+# SUMO's striping model slows pedestrians at random (--pedestrian.striping.dawdling,
+# default 0.2); on average they walk at about 0.9 x their set speed (B13).
+PED_EFFECTIVE_SPEED = 0.9
+
+
+def _ped_clear_start(dist, t_dep, speed, others, lo, hi):
+    """Start distance closest to `dist` that keeps PED_MIN_START_GAP from others (B13).
+
+    Positions are distances to the junction along the same start edge;
+    pedestrians walk toward 0. Each pair is compared at the later of the two
+    departure times. `others` holds (dist, t_dep, speed) tuples.
+    """
+    def clear(d):
+        for d_o, t_o, v_o in others:
+            t = max(t_dep, t_o)
+            here = d - PED_EFFECTIVE_SPEED * speed * (t - t_dep)
+            there = d_o - PED_EFFECTIVE_SPEED * v_o * (t - t_o)
+            if abs(here - there) < PED_MIN_START_GAP:
+                return False
+        return True
+
+    cands = [dist]
+    for d_o, t_o, v_o in others:
+        t = max(t_dep, t_o)
+        there = d_o - PED_EFFECTIVE_SPEED * v_o * (t - t_o)
+        shift = PED_EFFECTIVE_SPEED * speed * (t - t_dep)  # how far this one walks by then
+        for sign in (1.0, -1.0):
+            cands.append(there + shift + sign * (PED_MIN_START_GAP + 0.1))
+    ok = [c for c in cands if lo <= c <= hi and clear(c)]
+    if ok:
+        return min(ok, key=lambda c: abs(c - dist))
+    return dist
+
+
+def _ped_start_edge(maneuver: str) -> str:
+    return "left_in" if "left_right" in maneuver else "right_out"
+
+
+def _ped_depart_pos_nominal(maneuver: str, dist: float, edge_len: float) -> float:
+    """Lane position for a pedestrian starting `dist` from the junction (B13)."""
+    return edge_len - dist if _ped_start_edge(maneuver).endswith("_in") else dist
 
 
 class BehaviorSampler:
@@ -451,16 +500,19 @@ class BehaviorSampler:
             ego_eta_to_close = (ego_approach_dist - ego_close_dist) / max(ego_approach_speed, 1.0)
             ped_depart_time = 0.5 + self.rng.uniform(0, 0.5)
             ped_travel_time = max(0.5, ego_eta_to_close - ped_depart_time)
-            ped_travel_dist = sp["speed"] * ped_travel_time
+            ped_travel_dist = PED_EFFECTIVE_SPEED * sp["speed"] * ped_travel_time
             safe_len = min(bar_len, 38.0)
-            depart_pos = max(0, safe_len - ped_travel_dist - 3.0)
-            depart_pos = float(np.clip(depart_pos, 0.0, safe_len - 2.0))
+            # B13: start ped_travel_dist from the junction so the pedestrian
+            # reaches it after ped_travel_time, on either start edge.
+            dist0 = float(np.clip(ped_travel_dist, 2.0, safe_len - 1.0))
+            depart_pos = _ped_depart_pos_nominal(maneuver, dist0, safe_len)
             cfg.pedestrian = ActorBehavior(
                 maneuver=maneuver,
                 style=style,
                 route_edges=f"{'left_in' if 'left_right' in maneuver else 'right_out'} {'right_out' if 'left_right' in maneuver else 'left_in'}",
                 depart_time=ped_depart_time,
                 depart_pos=depart_pos,
+                depart_dist=dist0,
                 ped_speed=sp["speed"],
                 stop_midway=sp["stop_midway"],
                 stop_duration=self.rng.uniform(2, 5) if sp["stop_midway"] else 0,
@@ -478,14 +530,15 @@ class BehaviorSampler:
             slow_ego_eta = (ego_approach_dist - self.rng.uniform(5.0, 15.0)) / max(ego_approach_speed / 3.0, 1.0)
             dep_time2 = 2.0 + self.rng.uniform(0, 1.0)
             trav_time2 = max(0.5, slow_ego_eta - dep_time2)
-            trav_dist2 = sp2["speed"] * trav_time2
-            dep_pos2 = max(0, safe_len - trav_dist2 - 3.0)
-            dep_pos2 = float(np.clip(dep_pos2, 0.0, safe_len - 2.0))
+            trav_dist2 = PED_EFFECTIVE_SPEED * sp2["speed"] * trav_time2
+            dist2 = float(np.clip(trav_dist2, 2.0, safe_len - 1.0))
+            dep_pos2 = _ped_depart_pos_nominal(man2, dist2, safe_len)
             cfg.pedestrian2 = ActorBehavior(
                 maneuver=man2, style=style2,
                 route_edges=f"{'left_in' if 'left_right' in man2 else 'right_out'} {'right_out' if 'left_right' in man2 else 'left_in'}",
                 depart_time=dep_time2,
                 depart_pos=dep_pos2,
+                depart_dist=dist2,
                 ped_speed=sp2["speed"],
                 stop_midway=sp2["stop_midway"],
                 stop_duration=self.rng.uniform(2, 5) if sp2["stop_midway"] else 0,
@@ -501,14 +554,22 @@ class BehaviorSampler:
                 mid_ego_eta = (ego_approach_dist - self.rng.uniform(5.0, 15.0)) / max(ego_approach_speed * 0.6, 1.0)
                 dep_time3 = 1.0 + self.rng.uniform(0, 1.0)
                 trav_time3 = max(0.5, mid_ego_eta - dep_time3)
-                trav_dist3 = sp3["speed"] * trav_time3
-                dep_pos3 = max(0, safe_len - trav_dist3 - 3.0)
-                dep_pos3 = float(np.clip(dep_pos3, 0.0, safe_len - 2.0))
+                trav_dist3 = PED_EFFECTIVE_SPEED * sp3["speed"] * trav_time3
+                dist3 = float(np.clip(trav_dist3, 2.0, safe_len - 1.0))
+                # B13: keep the third pedestrian clear of the others starting on
+                # the same edge (the first two always start on opposite edges)
+                same_edge = [(d, t, v) for m, d, t, v in (
+                    (maneuver, dist0, ped_depart_time, sp["speed"]),
+                    (man2, dist2, dep_time2, sp2["speed"]),
+                ) if _ped_start_edge(m) == _ped_start_edge(man3)]
+                dist3 = _ped_clear_start(dist3, dep_time3, sp3["speed"], same_edge, 2.0, safe_len - 1.0)
+                dep_pos3 = _ped_depart_pos_nominal(man3, dist3, safe_len)
                 cfg.pedestrian3 = ActorBehavior(
                     maneuver=man3, style=style3,
                     route_edges=f"{'left_in' if 'left_right' in man3 else 'right_out'} {'right_out' if 'left_right' in man3 else 'left_in'}",
                     depart_time=dep_time3,
                     depart_pos=dep_pos3,
+                    depart_dist=dist3,
                     ped_speed=sp3["speed"],
                     stop_midway=sp3["stop_midway"],
                     stop_duration=self.rng.uniform(2, 5) if sp3["stop_midway"] else 0,
