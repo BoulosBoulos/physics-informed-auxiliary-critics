@@ -41,6 +41,46 @@ from scenario.behavior_sampler import BehaviorSampler, BehaviorConfig, PED_SYNTH
 ACTION_NAMES = ["STOP", "CREEP", "YIELD", "GO", "ABORT"]
 N_ACTIONS = 5
 
+PI_ROW_AGENT, PI_ROW_EGO, PI_ROW_NONE = 0.8, 0.2, 0.5
+
+
+def vehicle_priority_over_ego(ego_maneuver: str, agent_route: list, agent_edge: str) -> float:
+    """pi_ROW for a vehicle (B5): does the agent have priority over the ego?
+
+    Fixed per episode by the ego's maneuver and the agent's approach (the first
+    edge of its route), not by the edges either is on at the moment. Returns
+    PI_ROW_AGENT (0.8) if the agent has priority, PI_ROW_EGO (0.2) if the ego
+    has, PI_ROW_NONE (0.5) if no rule decides or the agent has already left
+    the junction (it is on an _out edge).
+
+    Rules (right-hand traffic: left_in runs east, right_in west; the bar is the
+    major road, the stem the minor road):
+      - ego from the stem: every bar vehicle has priority over it;
+      - ego on the bar: it has priority over stem vehicles (no non-ego
+        vehicle starts on the stem in the current sampler; kept for
+        completeness);
+      - a left turn from the bar (right_in -> stem_out) yields to oncoming
+        left_in traffic: if the ego makes it (right_stem), left_in vehicles
+        have priority; if a vehicle makes it while the ego comes from
+        left_in, the ego has priority.
+    """
+    if agent_edge.endswith("_out"):
+        return PI_ROW_NONE
+    approach = agent_route[0] if agent_route else agent_edge
+    ego_start = EGO_MANEUVERS[ego_maneuver]["start_edge"]
+    agent_on_bar = approach in ("left_in", "right_in")
+    if ego_start == "stem_in":
+        return PI_ROW_AGENT if agent_on_bar else PI_ROW_NONE
+    if approach == "stem_in":
+        return PI_ROW_EGO
+    if ego_maneuver == "right_stem" and approach == "left_in":
+        return PI_ROW_AGENT
+    agent_turns_left = approach == "right_in" and bool(agent_route) and agent_route[-1] == "stem_out"
+    if ego_start == "left_in" and agent_turns_left:
+        return PI_ROW_EGO
+    return PI_ROW_NONE
+
+
 EGO_MANEUVERS = {
     "stem_right": {"route": "ego_stem_right", "start_edge": "stem_in", "exit_edge": "right_out"},
     "stem_left":  {"route": "ego_stem_left",  "start_edge": "stem_in", "exit_edge": "left_out"},
@@ -906,14 +946,11 @@ class SumoEnv(_make_gym()):
             except Exception:
                 chi_i = 0.5
 
-            try:
-                ego_edge = traci.vehicle.getRoadID(self.EGO_ID) if self.EGO_ID in traci.vehicle.getIDList() else ""
-                ag_edge = traci.vehicle.getRoadID(vid)
-                ego_prio = -1 if "stem" in ego_edge else 1
-                ag_prio = -1 if "stem" in ag_edge else 1
-                pi_row_i = 0.2 if ag_prio > ego_prio else 0.8
+            try:  # B5: 0.8 = the agent has priority over the ego
+                pi_row_i = vehicle_priority_over_ego(
+                    self.ego_maneuver, list(traci.vehicle.getRoute(vid)), traci.vehicle.getRoadID(vid))
             except Exception:
-                pi_row_i = 0.5
+                pi_row_i = PI_ROW_NONE
 
             nu_i = self._compute_los(ego_pos, np.array(pos, dtype=float), vid)
 
@@ -1397,19 +1434,14 @@ class SumoEnv(_make_gym()):
             traci.vehicle.slowDown(self.EGO_ID, max(0, v - 8.0 * self.dt), self.dt)
 
     def _ego_must_yield(self, current_edge: str) -> bool:
-        """Determine if the ego must yield based on maneuver and current position."""
-        # Stem-origin: ego always yields when approaching from minor road
-        if self._ego_start_edge == "stem_in":
-            if "stem" in current_edge or current_edge == "" or ":center" in current_edge:
-                return True
-        # Bar-origin turns into stem: yield to oncoming bar traffic
-        if self.ego_maneuver == "right_stem":
-            if "right" in current_edge or current_edge == "" or ":center" in current_edge:
-                return True
-        if self.ego_maneuver == "left_stem":
-            if "left" in current_edge or current_edge == "" or ":center" in current_edge:
-                return True
-        return False
+        """True until the ego is on its exit edge (B5).
+
+        Who has priority is encoded per agent in pi_ROW (vehicles:
+        vehicle_priority_over_ego; pedestrians: 1.0 on a crossing), so the
+        right-of-way penalty only needs to know that the ego has not yet left
+        the junction.
+        """
+        return bool(current_edge) and current_edge != self._ego_exit_edge
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, bool, dict]:
         self._apply_action(action)
@@ -1516,6 +1548,7 @@ class SumoEnv(_make_gym()):
             r += self.reward_cfg.get("w_switch", -0.05)
 
         # ROW violation penalty
+        row_penalty = False
         if ego_present and not collision:
             ego_edge = traci.vehicle.getRoadID(self.EGO_ID)
             if self._ego_must_yield(ego_edge):
@@ -1525,6 +1558,7 @@ class SumoEnv(_make_gym()):
                         d_cz_ego = built["s_geom"][1]
                         if d_cz_ego < 3.0 and ego["v"] > 1.0:
                             r += self.reward_cfg.get("w_rule", -2.0)
+                            row_penalty = True
                             break
 
         prev_action_for_info = self._prev_action  # capture before overwriting
@@ -1546,6 +1580,7 @@ class SumoEnv(_make_gym()):
             "contact_collision": contact_collision,
             "collision_agent_id": collision_agent_id if collision else None,
             "near_miss": near_miss,
+            "row_penalty": row_penalty,
             "near_miss_count": self._near_miss_count,
             "in_pothole": raw.get("in_pothole", False),
             "behavior": self._behavior,
