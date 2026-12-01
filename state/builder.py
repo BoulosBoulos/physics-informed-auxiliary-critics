@@ -110,18 +110,22 @@ class StateBuilder:
 
         agent_features = []
         agent_list = list(agents)
-        # Score: smaller tau (earlier conflict) and closer distance -> higher relevance
+        # B8: relevance ranking. Agents still before or in the conflict zone
+        # first, ordered by TTC (state/ttc.py) and then distance; agents that
+        # have left the junction ("exited") last. v1 ranked by tau = d_cz / v,
+        # and exited vehicles have d_cz = 0, so they were ranked first.
         scores = []
         for i, ag in enumerate(agent_list):
             p_i = np.array(ag.get("p", [0, 0]))
             psi_i = float(ag.get("psi", 0.0))
             v_i = float(ag.get("v", 0.0))
-            d_cz_i = float(ag.get("d_cz", 1e6))
-            tau_i = d_cz_i / (max(v_i, self.eps))
-            dist = np.linalg.norm(p_i - p_e) + self.eps
-            scores.append((tau_i, dist, i))
-        scores.sort(key=lambda x: (x[0], x[1]))
-        indices = [x[2] for x in scores[: self.top_n]]
+            dp = p_i - p_e
+            dv = v_i * np.array([np.cos(psi_i), np.sin(psi_i)]) - v_e_vec
+            ttc_rank = ttc_np(dp[0], dp[1], dv[0], dv[1], d_safe=self.d_safe)
+            dist = float(np.linalg.norm(dp))
+            scores.append((bool(ag.get("exited", False)), ttc_rank, dist, i))
+        scores.sort(key=lambda x: (x[0], x[1], x[2]))
+        indices = [x[3] for x in scores[: self.top_n]]
 
         R = _rot2d(-psi_e)
         for idx in indices:
@@ -183,5 +187,6 @@ class StateBuilder:
             "s_vis": s_vis,
             "f_agents": f_all,
             "n_agents": min(len(agent_list), self.top_n),
+            "agent_order": list(indices),  # B8: indices into raw_obs["agents"], slot order
             "raw_obs": raw_obs,
         }

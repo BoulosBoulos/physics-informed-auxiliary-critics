@@ -916,6 +916,8 @@ class SumoEnv(_make_gym()):
             remaining = max(0.0, lane_len - lane_pos)
             if "out" in edge:
                 return 0.0, remaining
+            if edge.startswith(":"):  # B8: inside the junction, i.e. in the conflict zone
+                return 0.0, remaining
             return remaining, remaining + 10.0
         except Exception:
             return 0.0, 0.0
@@ -977,6 +979,8 @@ class SumoEnv(_make_gym()):
                 "sigma_driver": sigma_driver_i,
                 "d_cz": d_cz_i, "d_exit": d_exit_i,
                 "chi": chi_i, "pi_row": pi_row_i,
+                # B8: past the junction (on an _out edge); ranked last
+                "exited": traci.vehicle.getRoadID(vid).endswith("_out"),
             })
 
         for pid in traci.person.getIDList():
@@ -1020,6 +1024,7 @@ class SumoEnv(_make_gym()):
                 "sigma_driver": sigma_driver_i,
                 "d_cz": ped_d_cz, "d_exit": max(0, ped_d_cz - 5),
                 "chi": 1.0, "pi_row": pi_row_ped,
+                "exited": False,
             })
         return agents
 
@@ -1277,15 +1282,8 @@ class SumoEnv(_make_gym()):
         eps = 1e-6
         tau_e = d_cz_e / max(v_e, eps)
 
-        scores = []
-        for i, ag in enumerate(agent_list):
-            v_i = float(ag.get("v", 0))
-            d_cz_i = float(ag.get("d_cz", 1e6))
-            tau_i = d_cz_i / max(v_i, eps)
-            dist = np.linalg.norm(np.array(ag.get("p", [0, 0])) - p_e) + eps
-            scores.append((tau_i, dist, i))
-        scores.sort(key=lambda x: (x[0], x[1]))
-        sorted_indices = [x[2] for x in scores[:5]]
+        # B8: same agents, same slot order as the observation
+        sorted_indices = list(built.get("agent_order", []))[:5]
 
         intent_feats = []
         for idx in sorted_indices:
