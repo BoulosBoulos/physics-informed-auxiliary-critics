@@ -38,7 +38,7 @@ class BehavioralDynamics:
     def __init__(self, dt: float = 0.1, a_brake: float = 5.0, a_abort: float = 8.0,
                  a_go: float = 2.0, v_creep: float = 1.0, v_max: float = 13.89,
                  L: float = 2.5, eps: float = 1e-6, d_safe: float = 2.0,
-                 t_h: float = 3.0):
+                 t_h: float = 3.0, rel_motion: str = "translate"):
         self.dt = dt
         self.a_brake = a_brake
         self.a_abort = a_abort
@@ -49,6 +49,21 @@ class BehavioralDynamics:
         self.eps = eps
         self.d_safe = d_safe
         self.t_h = t_h
+        # B14: how the ego's own motion enters the agents' relative state.
+        #   "none":             v1 behaviour (relative velocity frozen; action-blind)
+        #   "translate":        the ego's speed change enters the relative velocity
+        #                       and position (agents keep their own velocity)
+        #   "translate_rotate": as "translate", and the ego frame also rotates by
+        #                       psi_dot * dt
+        # Default "translate": measured 1 s position error against SUMO (rule-based
+        # episodes, six core cells; tools/validation/fa_error.py), median (mean) m,
+        # vehicles / pedestrians / motorcycles: none 1.37 (3.04) / 0.72 (1.82) /
+        # 1.71 (2.04); translate 1.29 (2.91) / 0.11 (1.41) / 1.86 (2.12);
+        # translate_rotate 1.29 (3.06) / 0.11 (1.56) / 1.86 (2.12). Rotation did
+        # not help, so it is not used.
+        if rel_motion not in ("none", "translate", "translate_rotate"):
+            raise ValueError(f"unknown rel_motion {rel_motion!r}")
+        self.rel_motion = rel_motion
 
     def _nominal_accel(self, v: torch.Tensor, action: int) -> torch.Tensor:
         if action == 0:    # STOP
@@ -110,8 +125,29 @@ class BehavioralDynamics:
             d_cz_i = xi[:, start + 7]
             d_exit_i = xi[:, start + 8]
 
-            dx_new = dx + dvx * self.dt
-            dy_new = dy + dvy * self.dt
+            if self.rel_motion == "none":
+                dx_new = dx + dvx * self.dt
+                dy_new = dy + dvy * self.dt
+            else:
+                # B14: in the ego frame (x forward) the ego's speed change dv_e
+                # passes one-for-one into the relative velocity; the position
+                # moves with the step-average relative velocity. Agents keep
+                # their own (world) velocity.
+                dv_e = v_new - v
+                dx_new = dx + (dvx - 0.5 * dv_e) * self.dt
+                dy_new = dy + dvy * self.dt
+                agent_vx = dvx + v                 # agent velocity, old ego frame
+                dvx = dvx - dv_e
+                if self.rel_motion == "translate_rotate":
+                    # the new ego frame is the old one turned by psi_dot * dt:
+                    # rotate positions and the agent's velocity by -psi_dot * dt
+                    th = -xi[:, IDX_PSI_DOT] * self.dt
+                    c, s_ = torch.cos(th), torch.sin(th)
+                    dx_new, dy_new = c * dx_new - s_ * dy_new, s_ * dx_new + c * dy_new
+                    avx, avy = c * agent_vx - s_ * dvy, s_ * agent_vx + c * dvy
+                    dvx, dvy = avx - v_new, avy
+                xi_next[:, start + 2] = dvx
+                xi_next[:, start + 3] = dvy
             d_cz_i_new = _smooth_clamp_nonneg(d_cz_i - v_i * self.dt)
             d_exit_i_new = _smooth_clamp_nonneg(d_exit_i - v_i * self.dt)
 
