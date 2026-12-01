@@ -1,0 +1,87 @@
+{
+ "cell": "4/stem_left",
+ "episodes": 6,
+ "steps": 2602,
+ "obs_absmax_by_index": {
+  "ag0_tau_i": 87763624.0,
+  "ag0_dtau_i": 87763592.0,
+  "ag2_tau_i": 85703112.0,
+  "ag2_dtau_i": 85703088.0,
+  "ag3_tau_i": 75340552.0,
+  "ag3_dtau_i": 75340536.0,
+  "ag1_tau_i": 51407840.0,
+  "ag1_dtau_i": 51407820.0,
+  "ag4_tau_i": 39100000.0,
+  "ag4_dtau_i": 39099996.0,
+  "ag1_TTC_i": 6017072.5,
+  "ag3_TTC_i": 400.38262939453125
+ },
+ "steps_with_feature_gt_1e3": 980,
+ "steps_with_feature_gt_1e6": 950,
+ "ped_steps": 4677,
+ "ped_in_crosswalk_code": 0,
+ "ped_near_center_code": 0,
+ "ped_in_crosswalk_junction_rel": 1661,
+ "ped_near_center_junction_rel": 2275,
+ "heading_cos_code": {
+  "n": 8240,
+  "mean": -0.026128937401641752,
+  "median": 6.123233995736766e-17
+ },
+ "heading_cos_fixed": {
+  "n": 8240,
+  "mean": 0.9918739301013167,
+  "median": 1.0
+ },
+ "ego_missing_at_first_step": 0,
+ "pothole_min_dist_ego_to_box_center": [
+  66.96717698953076,
+  19.665986823303,
+  65.46822900434886,
+  29.867015169465304,
+  17.74489581160329,
+  19.956249635909035
+ ],
+ "pothole_center": [
+  [
+   1.2153286697345962,
+   -39.29335046092361
+  ],
+  [
+   -1.7374794849074964,
+   -19.58908376555302
+  ],
+  [
+   -0.9581815273520327,
+   -34.214940290767395
+  ],
+  [
+   0.01526715302352688,
+   -29.86701126740185
+  ],
+  [
+   -1.373473353307527,
+   -17.691661830150668
+  ],
+  [
+   -0.9683039722379942,
+   -19.93274408976515
+  ]
+ ],
+ "veh_pi_row_when_ego_on_stem_and_agent_on_bar": {
+  "n": 1309,
+  "values": [
+   0.2
+  ]
+ },
+ "proximity_collisions": 2,
+ "sumo_collisions": 0,
+ "outcomes": {
+  "success": 4,
+  "collision": 2,
+  "timeout": 0
+ },
+ "first_step_success": 0,
+ "top5_slot_with_dcz0_on_out_edge": 812,
+ "top5_slots_filled": 6958
+}

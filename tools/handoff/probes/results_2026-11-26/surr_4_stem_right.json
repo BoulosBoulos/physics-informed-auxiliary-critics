@@ -1,0 +1,46 @@
+{
+ "cell": "4/stem_right",
+ "n_states": 1776,
+ "row": {
+  "steps": 1776,
+  "ego_must_yield_steps": 1299,
+  "row_fire_veh": 0,
+  "row_fire_ped": 0,
+  "veh_with_row_near_cz": 0,
+  "ped_in_cz_junction_rel_near_cz": 40
+ },
+ "top5": {
+  "selected_slots": 5119,
+  "selected_exited_vehicle": 643,
+  "steps_with_gt5_agents": 339,
+  "steps_dropped_approaching_while_exited_kept": 143
+ },
+ "outcomes": {
+  "success": 1,
+  "collision": 4,
+  "timeout": 0,
+  "ego_missing_first": 0
+ },
+ "ttc_min_identical_across_actions_frac": 1.0,
+ "padded_slot_TTC_increment_one_step": {
+  "n": 1251,
+  "min": -48.7501561329124,
+  "median": -48.7501561329124
+ },
+ "real_slot_TTC_increment_one_step_median_abs": 0.06448198246743786,
+ "stopped_ego_delta_tau_GO_minus_STOP": {
+  "n": 678,
+  "median": 23079991.895044178,
+  "max": 36379887.08037026
+ },
+ "largest_GO_increment_coords": {
+  "66": 36429819.98616772,
+  "44": 36429819.97886391,
+  "22": 36429819.528474204,
+  "43": 49977.953131616116,
+  "21": 49965.94663120806,
+  "65": 49937.58736203611,
+  "7": 49.36741638183594,
+  "47": 48.7501561329124
+ }
+}

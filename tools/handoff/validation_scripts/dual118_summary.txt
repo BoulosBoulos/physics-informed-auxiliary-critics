@@ -1,0 +1,9 @@
+validation vs stored local evals: 280 / 280
+             runs  eps  env_SR  env_CR  env_TO  con_SR  con_CR  con_TO  f_stopped_nc  f_moving_nc  f_contact1s
+method                                                                                                        
+cbf_aux         3   60   0.117   0.467   0.417   0.183   0.183   0.633         0.643        0.143        0.214
+drppo           3  100   0.070   0.500   0.430   0.100   0.280   0.620         0.460        0.120        0.420
+eikonal_aux     3   60   0.067   0.550   0.383   0.100   0.217   0.683         0.727        0.091        0.182
+fusion_aux      3   60   0.067   0.767   0.167   0.333   0.300   0.367         0.457        0.261        0.261
+all eps 280 env coll 157 stopped no contact 86 moving no contact 25 contact within 1 s 45
+median |dy| stopped 1.88

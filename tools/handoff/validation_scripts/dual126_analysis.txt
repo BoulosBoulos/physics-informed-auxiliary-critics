@@ -1,0 +1,56 @@
+                tag          cell   n  env_su  env_co  env_ti  contact_su  contact_co  contact_ti match_state match_len  env_coll  contact_within_1s  no_contact_ego_stopped  no_contact_ego_moving  med_|dy|_stopped  contact_later_than_1s  contact_not_flagged_by_env
+ rb126_1b_stem_left  1b/stem_left 100   0.760   0.240   0.000       0.860        0.14       0.000     100/100   100/100        24                 13                       1                     10              0.82                      1                           0
+rb126_1b_stem_right 1b/stem_right 100   0.220   0.770   0.010       0.800        0.19       0.010     100/100   100/100        77                 12                      65                      0              1.92                      7                           0
+  rb126_2_stem_left   2/stem_left 100   0.650   0.260   0.090       0.670        0.19       0.140     100/100   100/100        26                  9                      14                      2              1.79                      9                           1
+ rb126_2_stem_right  2/stem_right 100   0.210   0.620   0.170       0.490        0.29       0.220     100/100   100/100        62                 17                      42                      0              1.92                     11                           1
+ rb126_3_left_right  3/left_right  19   0.316   0.053   0.632       0.316        0.00       0.684       19/19     19/19         1                  0                       1                      0              1.92                      0                           0
+  rb126_4_stem_left   4/stem_left 100   0.620   0.280   0.100       0.620        0.21       0.170     100/100   100/100        28                  9                      14                      5              1.80                     12                           0
+ rb126_4_stem_right  4/stem_right 100   0.210   0.600   0.190       0.280        0.31       0.410     100/100   100/100        60                 24                      34                      1              1.92                      5                           2
+
+=== proximity collisions with no contact within 1 s: who, where, ego state ===
+                tag p_type       p_lane     ego  n
+ rb126_1b_stem_left    ped :center_c1_0  moving 10
+ rb126_1b_stem_left    ped :center_c1_0 stopped  1
+rb126_1b_stem_right    ped :center_c1_0 stopped  2
+rb126_1b_stem_right    ped :center_w1_0 stopped  6
+rb126_1b_stem_right    ped  right_out_0 stopped 57
+  rb126_2_stem_left    ped :center_c1_0  moving  2
+  rb126_2_stem_left    ped :center_c1_0 stopped 14
+ rb126_2_stem_right    ped :center_c1_0 stopped  2
+ rb126_2_stem_right    ped :center_w1_0 stopped  7
+ rb126_2_stem_right    ped  right_out_0 stopped 33
+ rb126_3_left_right    ped  right_out_0 stopped  1
+  rb126_4_stem_left    ped :center_c1_0  moving  5
+  rb126_4_stem_left    ped :center_c1_0 stopped 14
+ rb126_4_stem_right    ped :center_c1_0  moving  1
+ rb126_4_stem_right    ped :center_c1_0 stopped  2
+ rb126_4_stem_right    ped :center_w1_0 stopped  7
+ rb126_4_stem_right    ped  right_out_0 stopped 25
+
+lateral offset |dy| and longitudinal dx at the event (no contact within 1 s):
+                             p_dx  p_dy
+tag                 ego                
+rb126_1b_stem_left  moving   1.84  0.37
+                    stopped  1.79  0.82
+rb126_1b_stem_right stopped  0.51  1.92
+rb126_2_stem_left   moving    NaN   NaN
+                    stopped  0.75  1.79
+rb126_2_stem_right  moving    NaN   NaN
+                    stopped  0.53  1.92
+rb126_3_left_right  stopped  0.52  1.92
+rb126_4_stem_left   moving   1.79  0.71
+                    stopped  0.81  1.80
+rb126_4_stem_right  moving    NaN   NaN
+                    stopped  0.50  1.92
+
+=== contacts the 2 m test misses: where on the ego body ===
+        cell  seed c_type  c_v  c_dx  c_dy       c_lane  c_ego_lane  t_contact     end
+ 2/stem_left  1089    ped  0.0 -4.29  1.15 :center_c1_0 :center_5_0      435.0 timeout
+2/stem_right  1117    ped  0.0 -3.63 -1.20 :center_w1_0 :center_4_0      377.0 timeout
+4/stem_right  1092    ped  0.0 -3.70 -1.17 :center_c1_0 :center_4_0      387.0 timeout
+4/stem_right  1134    ped  0.0 -3.58 -1.20 :center_w1_0 :center_4_0      385.0 timeout
+
+=== collisions under both definitions, ego speed at the env event ===
+Empty DataFrame
+Columns: [count, 50%]
+Index: []

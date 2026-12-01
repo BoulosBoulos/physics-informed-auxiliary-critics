@@ -1,0 +1,53 @@
+{
+ "cell": "1b/stem_right",
+ "episodes": 6,
+ "steps": 1374,
+ "obs_absmax_by_index": {
+  "ag0_tau_i": 87278968.0,
+  "ag0_dtau_i": 87278944.0,
+  "ag1_tau_i": 79148736.0,
+  "ag1_dtau_i": 79148728.0,
+  "ag1_TTC_i": 1614438.875,
+  "ag0_TTC_i": 3169.76513671875,
+  "d_occ": 200.0,
+  "d_pothole": 100.0,
+  "ag0_d_cz_i": 87.27896881103516,
+  "ag1_d_cz_i": 86.24803924560547,
+  "ag0_d_exit_i": 82.27896881103516,
+  "ag1_d_exit_i": 81.24803924560547
+ },
+ "steps_with_feature_gt_1e3": 124,
+ "steps_with_feature_gt_1e6": 120,
+ "ped_steps": 2481,
+ "ped_in_crosswalk_code": 0,
+ "ped_near_center_code": 0,
+ "ped_in_crosswalk_junction_rel": 515,
+ "ped_near_center_junction_rel": 808,
+ "heading_cos_code": {
+  "n": 3264,
+  "mean": 0.005994484128773278,
+  "median": 6.123233995736766e-17
+ },
+ "heading_cos_fixed": {
+  "n": 3264,
+  "mean": 0.9905837746301691,
+  "median": 1.0
+ },
+ "ego_missing_at_first_step": 0,
+ "pothole_min_dist_ego_to_box_center": [],
+ "pothole_center": [],
+ "veh_pi_row_when_ego_on_stem_and_agent_on_bar": {
+  "n": 0,
+  "values": []
+ },
+ "proximity_collisions": 5,
+ "sumo_collisions": 0,
+ "outcomes": {
+  "success": 1,
+  "collision": 5,
+  "timeout": 0
+ },
+ "first_step_success": 0,
+ "top5_slot_with_dcz0_on_out_edge": 0,
+ "top5_slots_filled": 2481
+}
