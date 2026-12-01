@@ -34,6 +34,7 @@ except ImportError:
     yaml = None
 
 from state.builder import StateBuilder, _rot2d, _wrap, sumo_angle_to_psi
+from state.ttc import ttc_np, T_CAP
 from scenario.behavior_sampler import BehaviorSampler, BehaviorConfig, PED_SYNTHETIC_SIGMA
 
 ACTION_NAMES = ["STOP", "CREEP", "YIELD", "GO", "ABORT"]
@@ -1245,19 +1246,14 @@ class SumoEnv(_make_gym()):
     def _compute_ttc_min(self) -> float:
         ego = self._get_ego()
         agents = self._get_agents()
-        ttc = 1e6
+        ttc = T_CAP
         v_e = ego["v"] * np.array([np.cos(ego["psi"]), np.sin(ego["psi"])])
         for ag in agents:
             dp = np.array(ag["p"]) - ego["p"]
             v_i = ag["v"] * np.array([np.cos(ag["psi"]), np.sin(ag["psi"])])
             dv = v_i - v_e
-            dv_norm = np.linalg.norm(dv) + 1e-6
-            t_cpa = np.clip(-np.dot(dp, dv) / (dv_norm ** 2), 0, 3.0)
-            p_cpa = dp + t_cpa * dv
-            d_cpa = np.linalg.norm(p_cpa)
-            ttc_i = max(d_cpa - 2.0, 0) / dv_norm
-            ttc = min(ttc, ttc_i)
-        return ttc if ttc < 1e5 else 10.0
+            ttc = min(ttc, ttc_np(dp[0], dp[1], dv[0], dv[1]))  # B3
+        return ttc
 
     def _apply_ped_behavior(self):
         """Apply pedestrian behavior overrides (stop_midway, hesitant)."""

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
+
+from state.ttc import ttc_np
 from typing import Any
 
 # Optional YAML
@@ -151,7 +153,7 @@ class StateBuilder:
             )
             p_cpa = delta_xy + t_cpa * delta_v
             d_cpa = np.linalg.norm(p_cpa)
-            TTC_i = max(d_cpa - self.d_safe, 0.0) / (np.linalg.norm(delta_v) + self.eps)
+            TTC_i = ttc_np(delta_xy[0], delta_xy[1], delta_v[0], delta_v[1], d_safe=self.d_safe)  # B3
 
             type_onehot = {"veh": [1, 0, 0], "ped": [0, 1, 0], "cyc": [0, 0, 1]}.get(c_i, [1, 0, 0])
             mask_i = 1.0

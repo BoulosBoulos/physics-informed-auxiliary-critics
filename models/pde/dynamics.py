@@ -9,6 +9,8 @@ from __future__ import annotations
 import torch
 import torch.nn.functional as F
 import math
+
+from state.ttc import ttc_torch
 from models.pde.state_builder import (
     XI_DIM, N_AGENT_FEAT, N_AGENTS_PDE,
     IDX_V, IDX_A, IDX_PSI_DOT, IDX_D_STOP, IDX_D_CZ, IDX_D_EXIT,
@@ -127,8 +129,7 @@ class BehavioralDynamics:
             px_cpa = dx_new + t_cpa * dvx
             py_cpa = dy_new + t_cpa * dvy
             d_cpa = torch.sqrt(px_cpa ** 2 + py_cpa ** 2 + self.eps)
-            dv_norm = torch.sqrt(dv_sq)
-            ttc_i = _smooth_clamp_nonneg(d_cpa - self.d_safe) / dv_norm
+            ttc_i = ttc_torch(dx_new, dy_new, dvx, dvy, d_safe=self.d_safe)  # B3
 
             xi_next[:, start + 11] = t_cpa
             xi_next[:, start + 12] = d_cpa

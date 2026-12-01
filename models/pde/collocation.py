@@ -8,6 +8,8 @@ are recomputed after jitter to maintain physical consistency.
 from __future__ import annotations
 import torch
 import numpy as np
+
+from state.ttc import ttc_torch
 from models.pde.dynamics import _smooth_clamp_nonneg
 from models.pde.state_builder import (
     XI_DIM, N_AGENT_FEAT, N_AGENTS_PDE,
@@ -73,8 +75,7 @@ def _recompute_agent_derived(xi: torch.Tensor, eps: float = 1e-6, d_safe: float 
         px_cpa = dx + t_cpa * dvx
         py_cpa = dy + t_cpa * dvy
         d_cpa = torch.sqrt(px_cpa ** 2 + py_cpa ** 2 + eps)
-        dv_norm = torch.sqrt(dv_sq)
-        ttc_i = _smooth_clamp_nonneg(d_cpa - d_safe) / dv_norm
+        ttc_i = ttc_torch(dx, dy, dvx, dvy, d_safe=d_safe)  # B3
 
         xi[:, start + 11] = t_cpa
         xi[:, start + 12] = d_cpa
