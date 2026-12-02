@@ -892,12 +892,6 @@ class SumoEnv(_make_gym()):
             "behavior": self._behavior,
             "sumo_seed": self._sumo_seed,
         }
-        # Pothole position diagnostic (temporary — remove after verification)
-        if self._has_pothole and hasattr(self, '_pothole_box'):
-            box = self._pothole_box
-            print(f"[POTHOLE DIAG] scenario={self.scenario_name}, "
-                  f"box x=[{box[0, 0]:.1f}, {box[0, 1]:.1f}], y=[{box[1, 0]:.1f}, {box[1, 1]:.1f}]")
-
         return state.astype(np.float32), info
 
     def _init_route_geometry(self) -> None:
@@ -1578,13 +1572,6 @@ class SumoEnv(_make_gym()):
         shaping_weighted = w_shaping * shaping_step
         r += shaping_weighted
         self._cum_shaping_episode += shaping_weighted
-        if success:
-            # Diagnostic: empirical sanity-check that cumulative shaping ~ +200.
-            print(
-                f"[shaping_diag] success_cum_shaping={self._cum_shaping_episode:.2f} "
-                f"T={self._step_count} d_init={self._d_exit_initial:.1f} d_final={d_curr:.1f}",
-                flush=True,
-            )
         self._distance_to_exit_prev = d_curr
 
         # Action switching penalty

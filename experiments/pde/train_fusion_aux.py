@@ -414,6 +414,9 @@ def main():
         best_step = "final"
         final_score_val = None
         for ck_step, ck_path_i in intermediate_ckpts.items():
+            # E1: the step-total_steps checkpoint holds the same weights as "final"
+            if ck_step != "final" and ck_step >= args.total_steps:
+                continue
             # Phase 3 followup: from_checkpoint reconstructs with saved arch.
             tmp_policy = type(policy).from_checkpoint(ck_path_i, device=device)
             ck_returns = []

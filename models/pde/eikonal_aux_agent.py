@@ -17,7 +17,8 @@ for the full derivation. The four-term auxiliary loss is
   L_bc      = MSE( T_phi at success terminals, 0 )
             + MSE( T_phi at collision terminals, T_max )
   L_ground  = MSE( T_phi at rollout states, T_obs(s_t) )
-  L_distill = beta_KL * KL( pi_theta || pi_eik ),
+  L_distill = beta_KL * KL( pi_eik || pi_theta ),   (forward KL, as F.kl_div computes;
+              same direction as Soft-HJB and Fusion)
               pi_eik = softmax( stop_grad(A_eik) / tau ),
               A_eik(s,a) = T_phi(s) - T_phi(f_a(s))
 

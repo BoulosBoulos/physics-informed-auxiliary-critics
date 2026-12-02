@@ -90,7 +90,9 @@ for ep in range(n_eps):
             if np.linalg.norm(d) < 0.05:
                 continue
             d = d / np.linalg.norm(d)
-            psi_code = math.radians(ang)
+            # v2: the env converts SUMO angles with sumo_angle_to_psi (B1); use the same function
+            from state.builder import sumo_angle_to_psi
+            psi_code = sumo_angle_to_psi(ang)
             psi_fix = math.pi / 2 - math.radians(ang)
             stats["heading_cos_code"].append(float(d @ np.array([math.cos(psi_code), math.sin(psi_code)])))
             stats["heading_cos_fixed"].append(float(d @ np.array([math.cos(psi_fix), math.sin(psi_fix)])))
