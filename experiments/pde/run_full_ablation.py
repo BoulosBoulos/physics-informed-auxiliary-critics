@@ -321,7 +321,7 @@ def _build_train_cmd(method, scenario, maneuver, seed, out_dir,
                      total_steps=50000, use_intent=False, lambda_aux=None,
                      no_buildings=False, style_filter=None, state_ablation=None):
     """Build the command list for a single training run. Returns None for rule_based."""
-    if method == "rule_based":
+    if method in ("rule_based", "rule_based_row"):  # evaluation only
         return None  # no training needed
     if method == "drppo":
         script = "experiments/pde/train_drppo_baseline.py"

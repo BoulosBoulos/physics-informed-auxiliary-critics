@@ -338,7 +338,7 @@ def main():
                         help="Path to model checkpoint (not required for rule_based)")
     parser.add_argument("--method", required=True,
                         choices=["hjb_aux", "soft_hjb_aux", "eikonal_aux", "cbf_aux",
-                                 "drppo", "fusion_aux", "rule_based"])
+                                 "drppo", "fusion_aux", "rule_based", "rule_based_row"])
     parser.add_argument("--episodes", type=int, default=100,
                         help="Eval episodes per seed per mode (3 seeds x 100 eps x 2 modes = 600 total)")
     parser.add_argument("--out_dir", default="results/pde")
@@ -388,6 +388,9 @@ def main():
     if args.method == "rule_based":
         from models.rule_based_policy import RuleBasedTTCPolicy
         policy = RuleBasedTTCPolicy(obs_dim=obs_dim, device=device)
+    elif args.method == "rule_based_row":
+        from models.rule_based_policy import RuleBasedROWPolicy
+        policy = RuleBasedROWPolicy(obs_dim=obs_dim, ego_maneuver=args.ego_maneuver, device=device)
     else:
         if args.checkpoint is None:
             parser.error(f"--checkpoint is required for method '{args.method}'")
@@ -496,7 +499,8 @@ def main():
         "n_eval_seeds": len(args.seeds),
         "eval_seeds": list(args.seeds),
         "episodes_per_seed": args.episodes,
-        "total_eval_episodes": len(args.seeds) * args.episodes * 2,
+        "eval_modes": list(args.modes),
+        "total_eval_episodes": len(args.seeds) * args.episodes * len(args.modes),  # v1 assumed 2 modes
         "eval_wall_time_seconds": time.time() - eval_start_time,
     }
     eval_meta_path = os.path.join(args.out_dir,

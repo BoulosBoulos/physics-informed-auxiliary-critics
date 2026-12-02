@@ -310,8 +310,8 @@ env:
 
 # ─── v2 grids (the only ones run in v2; docs/HANDOFF_VERA.md section 11) ────
 # C1 core comparison: 6 cells x 6 trainable methods x 5 seeds x 400k steps =
-# 180 training runs, intent encoder off, plus the rule-based reference
-# evaluated on every cell with the same 5 seeds (30 evaluation-only jobs).
+# 180 training runs, intent encoder off, plus the two rule-based references
+# evaluated on every cell with the same 5 seeds (60 evaluation-only jobs).
 v2_core:
   total_steps: 400000
   combos:
@@ -322,7 +322,9 @@ v2_core:
     - { scenario: "2_dense", maneuver: "right_left" }
     - { scenario: "3",       maneuver: "right_left" }
   methods: ["drppo", "hjb_aux", "soft_hjb_aux", "eikonal_aux", "cbf_aux", "fusion_aux"]
-  reference_methods: ["rule_based"]
+  # rule_based: TTC gate; rule_based_row: TTC gate + HCM 2010 gap acceptance
+  # for vehicles with right of way (models/rule_based_policy.py)
+  reference_methods: ["rule_based", "rule_based_row"]
   seeds: [42, 123, 456, 789, 999]
   intents: [false]
   eval:

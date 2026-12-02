@@ -37,7 +37,7 @@ from config_loader import check_config_lock, get_config  # noqa: E402
 from experiments.pde.run_full_ablation import _build_eval_cmd, _build_train_cmd  # noqa: E402
 
 # slowest first within a round (from the v1 timings in docs/HANDOFF_VERA.md)
-_METHOD_ORDER = ["fusion_aux", "soft_hjb_aux", "eikonal_aux", "hjb_aux", "cbf_aux", "drppo", "rule_based"]
+_METHOD_ORDER = ["fusion_aux", "soft_hjb_aux", "eikonal_aux", "hjb_aux", "cbf_aux", "drppo", "rule_based", "rule_based_row"]
 
 
 def _eval_cmd(method, scen, man, seed, out_dir, n_episodes, offsets, modes):

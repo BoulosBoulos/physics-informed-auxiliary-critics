@@ -40,7 +40,7 @@ KNOWN_MANEUVERS = (
 )
 KNOWN_METHODS = (
     "drppo", "hjb_aux", "soft_hjb_aux", "eikonal_aux", "cbf_aux",
-    "fusion_aux", "rule_based",
+    "fusion_aux", "rule_based", "rule_based_row",
 )
 
 

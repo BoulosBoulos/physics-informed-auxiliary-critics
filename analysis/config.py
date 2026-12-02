@@ -38,6 +38,7 @@ METHOD_COLORS = {
     "cbf_aux":      "#d62728",   # red
     "fusion_aux":   "#9467bd",   # purple
     "rule_based":   "#000000",   # black (reference)
+    "rule_based_row": "#7f7f7f", # grey (reference, v2)
 }
 
 METHOD_LABELS = {
@@ -48,6 +49,7 @@ METHOD_LABELS = {
     "cbf_aux":      "CBF",
     "fusion_aux":   "Fusion",
     "rule_based":   "Rule-based",
+    "rule_based_row": "Rule-based (ROW)",
 }
 
 METHOD_ORDER = (
@@ -58,6 +60,7 @@ METHOD_ORDER = (
     "cbf_aux",
     "fusion_aux",
     "rule_based",
+    "rule_based_row",
 )
 
 PDE_METHODS = ("hjb_aux", "soft_hjb_aux", "eikonal_aux", "cbf_aux", "fusion_aux")
