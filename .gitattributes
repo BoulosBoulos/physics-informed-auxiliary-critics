@@ -1,0 +1,4 @@
+# v2 freeze: the config lock stores a SHA-256 of the YAML bytes, so keep LF
+# line endings on every OS (Windows checkouts would otherwise get CRLF).
+config_frozen_*.yaml text eol=lf
+config_lock.json text eol=lf

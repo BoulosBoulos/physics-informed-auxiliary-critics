@@ -1,6 +1,6 @@
 """Canonical configuration loader for EECE 499 PINN-RL project.
 
-This module loads ``config_frozen_v1.yaml`` and provides:
+This module loads ``config_frozen_v2.yaml`` (v1 kept for reference) and provides:
   - get_config(): returns the full config as a dict
   - get_method_config(method_name): returns method-specific defaults
   - get_tier_config(tier_name): returns tier-specific defaults
@@ -31,7 +31,7 @@ except ImportError as e:  # pragma: no cover - PyYAML is a hard dep
     ) from e
 
 
-CONFIG_FILE = "config_frozen_v1.yaml"
+CONFIG_FILE = "config_frozen_v2.yaml"  # v2 freeze
 LOCK_FILE = "config_lock.json"
 
 
