@@ -496,8 +496,8 @@ class BehaviorSampler:
             sp = PED_STYLE_PARAMS[style]
             # Ped should enter crosswalk when ego is 5-15m from CZ
             ego_close_dist = self.rng.uniform(5.0, 15.0)
-            ego_approach_speed = 6.0
-            ego_eta_to_close = (ego_approach_dist - ego_close_dist) / max(ego_approach_speed, 1.0)
+            ped_ego_speed = 6.0  # N2: local name; v1 overwrote ego_approach_speed, which the motorcycle block reads
+            ego_eta_to_close = (ego_approach_dist - ego_close_dist) / max(ped_ego_speed, 1.0)
             ped_depart_time = 0.5 + self.rng.uniform(0, 0.5)
             ped_travel_time = max(0.5, ego_eta_to_close - ped_depart_time)
             ped_travel_dist = PED_EFFECTIVE_SPEED * sp["speed"] * ped_travel_time
@@ -527,7 +527,7 @@ class BehaviorSampler:
             style2 = self.rng.choice(ped_style_pool)
             sp2 = PED_STYLE_PARAMS[style2]
             # Insurance ped: timed for slower ego (~1/3 speed)
-            slow_ego_eta = (ego_approach_dist - self.rng.uniform(5.0, 15.0)) / max(ego_approach_speed / 3.0, 1.0)
+            slow_ego_eta = (ego_approach_dist - self.rng.uniform(5.0, 15.0)) / max(ped_ego_speed / 3.0, 1.0)
             dep_time2 = 2.0 + self.rng.uniform(0, 1.0)
             trav_time2 = max(0.5, slow_ego_eta - dep_time2)
             trav_dist2 = PED_EFFECTIVE_SPEED * sp2["speed"] * trav_time2
@@ -551,7 +551,7 @@ class BehaviorSampler:
                 man3 = self.rng.choice(PED_MANEUVERS)
                 style3 = self.rng.choice(ped_style_pool)
                 sp3 = PED_STYLE_PARAMS[style3]
-                mid_ego_eta = (ego_approach_dist - self.rng.uniform(5.0, 15.0)) / max(ego_approach_speed * 0.6, 1.0)
+                mid_ego_eta = (ego_approach_dist - self.rng.uniform(5.0, 15.0)) / max(ped_ego_speed * 0.6, 1.0)
                 dep_time3 = 1.0 + self.rng.uniform(0, 1.0)
                 trav_time3 = max(0.5, mid_ego_eta - dep_time3)
                 trav_dist3 = PED_EFFECTIVE_SPEED * sp3["speed"] * trav_time3

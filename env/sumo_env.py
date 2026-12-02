@@ -480,11 +480,25 @@ class SumoEnv(_make_gym()):
             jm_ignore_fixed=self._jm_ignore_fixed,
         )
 
-    @staticmethod
-    def _jm_type_suffix(jm_value: float) -> str:
-        probs = [0, 0.05, 0.1, 0.15, 0.2]
-        closest = min(probs, key=lambda p: abs(p - jm_value))
-        return f"p{int(closest * 100):02d}"
+    # N1: right-of-way violations. SUMO 1.26 rejects junction-model parameters
+    # set on a single vehicle, so each probability gets its own copy of the base
+    # vehicle type. jmIgnoreFoeSpeed defaults to 0 (only standing foes can be
+    # ignored); JM_IGNORE_FOE_SPEED lets a violator ignore a foe at any speed.
+    JM_IGNORE_FOE_SPEED = 50.0
+
+    @classmethod
+    def _jm_type(cls, base_type: str, jm_ignore: float) -> str:
+        """Vehicle type that ignores right of way with probability jm_ignore per step."""
+        p = float(jm_ignore or 0.0)
+        if p <= 0.0:
+            return base_type
+        type_id = f"{base_type}_jm{int(round(p * 1000)):04d}"
+        if type_id not in traci.vehicletype.getIDList():
+            traci.vehicletype.copy(base_type, type_id)
+            traci.vehicletype.setParameter(type_id, "junctionModel.jmIgnoreFoeProb", f"{p:.4f}")
+            traci.vehicletype.setParameter(type_id, "junctionModel.jmIgnoreFoeSpeed",
+                                           f"{cls.JM_IGNORE_FOE_SPEED:.1f}")
+        return type_id
 
     def _ensure_route(self, route_id: str, edges_str: str) -> str:
         try:
@@ -503,14 +517,7 @@ class SumoEnv(_make_gym()):
         if bcfg.car and self._has_car:
             cb = bcfg.car
             route_id = self._ensure_route(f"car_{cb.maneuver}", cb.route_edges)
-            type_id = "CarOther"
-            try:
-                jm_suffix = self._jm_type_suffix(cb.jm_ignore)
-                desired_type = f"CarOther_{jm_suffix}"
-                if desired_type in traci.vehicletype.getIDList():
-                    type_id = desired_type
-            except Exception:
-                pass
+            type_id = self._jm_type("CarOther", cb.jm_ignore)  # N1
             first_edge = cb.route_edges.split()[0]
             dep_pos_str = _clamp_depart_pos(
                 cb.depart_pos if cb.depart_pos is not None else 0.0,
@@ -531,14 +538,7 @@ class SumoEnv(_make_gym()):
         if bcfg.motorcycle and self._has_moto:
             mb = bcfg.motorcycle
             route_id = self._ensure_route(f"moto_{mb.maneuver}", mb.route_edges)
-            type_id = "Motorcycle"
-            try:
-                jm_suffix = self._jm_type_suffix(mb.jm_ignore)
-                desired_type = f"Motorcycle_{jm_suffix}"
-                if desired_type in traci.vehicletype.getIDList():
-                    type_id = desired_type
-            except Exception:
-                pass
+            type_id = self._jm_type("Motorcycle", mb.jm_ignore)  # N1
             first_edge = mb.route_edges.split()[0]
             dep_pos_str = _clamp_depart_pos(
                 mb.depart_pos if mb.depart_pos is not None else 0.0,
@@ -600,7 +600,7 @@ class SumoEnv(_make_gym()):
                 first_edge, self._bar_len - 2.0,
             )
             traci.vehicle.add("other2", route_id, depart=str(cb2.depart_time),
-                              typeID="CarOther", departPos=dep_pos_str)
+                              typeID=self._jm_type("CarOther", cb2.jm_ignore), departPos=dep_pos_str)
             try:
                 traci.vehicle.setMaxSpeed("other2", cb2.max_speed)
                 traci.vehicle.setAccel("other2", cb2.accel)
@@ -644,7 +644,7 @@ class SumoEnv(_make_gym()):
                 first_edge, self._bar_len - 2.0,
             )
             traci.vehicle.add("other3", route_id, depart=str(cb3.depart_time),
-                              typeID="CarOther", departPos=dep_pos_str)
+                              typeID=self._jm_type("CarOther", cb3.jm_ignore), departPos=dep_pos_str)
             try:
                 traci.vehicle.setMaxSpeed("other3", cb3.max_speed)
                 traci.vehicle.setAccel("other3", cb3.accel)
@@ -688,7 +688,7 @@ class SumoEnv(_make_gym()):
                 first_edge, self._bar_len - 2.0,
             )
             traci.vehicle.add("motorcyclist2", route_id, depart=str(mb2.depart_time),
-                              typeID="Motorcycle", departPos=dep_pos_str)
+                              typeID=self._jm_type("Motorcycle", mb2.jm_ignore), departPos=dep_pos_str)
             try:
                 traci.vehicle.setMaxSpeed("motorcyclist2", mb2.max_speed)
                 traci.vehicle.setAccel("motorcyclist2", mb2.accel)
