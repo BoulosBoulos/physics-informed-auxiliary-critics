@@ -144,7 +144,11 @@ def main():
             print(j["tag"], "|", _shell(j))
         return
 
+    # PYTHONIOENCODING/PYTHONUTF8: the scripts print Greek letters; with output
+    # redirected to a file, Windows otherwise uses the locale code page (e.g.
+    # cp1256) and the first such print crashes the job (laptop pilot, 3 Dec).
     env = dict(os.environ, TORCH_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
+               PYTHONIOENCODING="utf-8", PYTHONUTF8="1",
                PYTHONPATH=_ROOT + os.pathsep + os.environ.get("PYTHONPATH", ""))
     active, ok, failed, t0 = [], 0, [], time.time()
     pending = list(todo)

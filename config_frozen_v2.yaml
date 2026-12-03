@@ -77,7 +77,8 @@ methods:
     w_eik: 1.0            # eikonal residual (enforced by the augmented Lagrangian)
     w_bc: 0.5             # boundary anchor (Kendall-weighted)
     w_ground: 1.0         # grounding loss (Kendall-weighted)
-    w_distill: 0.5        # distillation V <- T
+    w_distill: 0.5        # multiplies the actor KL term (beta_KL * KL): actor side only,
+                          # Eikonal has no value distillation; effective actor weight 0.05
     beta_KL: 0.1          # actor KL weight; 0 in v2_actor_kl_ablation
     tau: 1.0              # softmax temperature for pi_eik
     T_max: 600.0          # B20: steps; >= episode_max_steps (500)

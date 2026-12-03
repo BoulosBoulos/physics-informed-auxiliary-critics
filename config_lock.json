@@ -1,6 +1,6 @@
 {
   "config_file": "config_frozen_v2.yaml",
-  "config_hash": "e30c988697a1af0f86d6b5bc4adf461b03c47037c0b9eb877b8573855a71979a",
-  "created_iso": "2026-12-02T17:53:50.259576+00:00",
+  "config_hash": "d26924908f7d1aa7d43e9ae5ee254c516d06bfa2ceaf6c4c22e681f6badfeac4",
+  "created_iso": "2026-12-03T08:47:00.223825+00:00",
   "note": "This file was generated when config_frozen_v2.yaml was frozen on Phase 1F. Hash mismatch at runtime indicates the config has been modified since freeze. If the change is intentional, regenerate this lock or version-bump the config to v2."
 }
