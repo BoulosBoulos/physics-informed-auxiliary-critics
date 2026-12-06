@@ -437,6 +437,7 @@ class SumoEnv(_make_gym()):
 
     SUMO_CONNECT_WAIT = 0.05   # s between connection attempts (traci.start: 1 s)
     SUMO_CONNECT_TIMEOUT = 60.0
+    SUMO_LAUNCH_ATTEMPTS = 5   # E4: new port after a port clash
 
     def _launch_sumo(self, cmd: list) -> None:
         """Start SUMO and connect, polling every SUMO_CONNECT_WAIT seconds (E2-lite).
@@ -453,13 +454,28 @@ class SumoEnv(_make_gym()):
         from traci import connection as _tc
         if _tc.has("default"):  # same guard as traci.start
             raise traci.TraCIException("Connection 'default' is already active.")
-        port = sumolib_free_port()
-        proc = subprocess.Popen(cmd + ["--remote-port", str(port)])
         retries = int(self.SUMO_CONNECT_TIMEOUT / self.SUMO_CONNECT_WAIT)
-        with contextlib.redirect_stdout(io.StringIO()):  # silence the retry messages
-            traci.connect(port, numRetries=retries, proc=proc,
-                          waitBetweenRetries=self.SUMO_CONNECT_WAIT, label="default")
-        traci.switch("default")
+        # E4: the free port is chosen before SUMO binds it, so with many runs in
+        # parallel another process can take it first; SUMO then exits with
+        # "Address already in use". Start SUMO again on a new port. The port does
+        # not enter the simulation, so a retried reset gives the same episode.
+        last_err = None
+        for _ in range(self.SUMO_LAUNCH_ATTEMPTS):
+            port = sumolib_free_port()
+            proc = subprocess.Popen(cmd + ["--remote-port", str(port)])
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):  # silence the retry messages
+                    traci.connect(port, numRetries=retries, proc=proc,
+                                  waitBetweenRetries=self.SUMO_CONNECT_WAIT, label="default")
+            except (traci.TraCIException, traci.FatalTraCIError) as e:
+                last_err = e
+                if proc.poll() is None:
+                    proc.kill()
+                proc.wait()
+                continue
+            traci.switch("default")
+            return
+        raise last_err
 
     def _close_sumo(self):
         try:
