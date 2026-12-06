@@ -363,6 +363,10 @@ def main():
                         choices=["deterministic", "stochastic"],
                         help="B26: evaluation modes. The primary metric (v2) is deterministic; "
                              "pass 'deterministic stochastic' for both.")
+    parser.add_argument("--torch_seed", type=int, default=None,
+                        help="Seed torch's RNG before evaluating, so stochastic-mode action "
+                             "sampling is reproducible. Default: not seeded (no effect in "
+                             "deterministic mode).")
     # SPEC_PHASE_2_FOLLOWUP Step 1: architecture override flags. Default=None
     # so we can distinguish "user didn't specify" from "user passed value
     # matching YAML." Resolution precedence in _resolve_architecture():
@@ -376,6 +380,8 @@ def main():
     parser.add_argument("--policy_n_layers", type=int, default=None,
                         help="Policy MLP layer count. Default: auto-detect from checkpoint's meta.json, then YAML.")
     args = parser.parse_args()
+    if args.torch_seed is not None and torch is not None:
+        torch.manual_seed(args.torch_seed)
 
     device = "cuda" if torch and torch.cuda.is_available() else "cpu"
 
