@@ -454,27 +454,41 @@ class SumoEnv(_make_gym()):
         from traci import connection as _tc
         if _tc.has("default"):  # same guard as traci.start
             raise traci.TraCIException("Connection 'default' is already active.")
+        import uuid
+
         retries = int(self.SUMO_CONNECT_TIMEOUT / self.SUMO_CONNECT_WAIT)
         # E4: the free port is chosen before SUMO binds it, so with many runs in
-        # parallel another process can take it first; SUMO then exits with
-        # "Address already in use". Start SUMO again on a new port. The port does
-        # not enter the simulation, so a retried reset gives the same episode.
+        # parallel two of them can pick the same port. Then either SUMO exits with
+        # "Address already in use", or (SUMO stops listening once its client is
+        # connected) a run connects to another run's SUMO. Each launch therefore
+        # passes a unique token as --output-prefix (no outputs are configured, so
+        # it has no effect), reads it back after connecting, and on a failed start
+        # or a foreign SUMO starts again on a new port.
         last_err = None
         for _ in range(self.SUMO_LAUNCH_ATTEMPTS):
             port = sumolib_free_port()
-            proc = subprocess.Popen(cmd + ["--remote-port", str(port)])
+            token = f"run{os.getpid()}_{uuid.uuid4().hex[:12]}_"
+            proc = subprocess.Popen(cmd + ["--remote-port", str(port), "--output-prefix", token])
+            conn = None
             try:
                 with contextlib.redirect_stdout(io.StringIO()):  # silence the retry messages
-                    traci.connect(port, numRetries=retries, proc=proc,
-                                  waitBetweenRetries=self.SUMO_CONNECT_WAIT, label="default")
-            except (traci.TraCIException, traci.FatalTraCIError) as e:
+                    conn = traci.connect(port, numRetries=retries, proc=proc,
+                                         waitBetweenRetries=self.SUMO_CONNECT_WAIT, label="default")
+                if conn.simulation.getOption("output-prefix") == token:
+                    traci.switch("default")
+                    return
+                last_err = traci.TraCIException("connected to another run's SUMO (port clash)")
+            except (traci.TraCIException, traci.FatalTraCIError, OSError) as e:
                 last_err = e
-                if proc.poll() is None:
-                    proc.kill()
-                proc.wait()
-                continue
-            traci.switch("default")
-            return
+            if conn is not None:  # a foreign SUMO: closing it makes its own run retry too
+                try:
+                    conn.close(wait=False)
+                except Exception:
+                    pass
+                _tc._connections.pop("default", None)
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
         raise last_err
 
     def _close_sumo(self):
