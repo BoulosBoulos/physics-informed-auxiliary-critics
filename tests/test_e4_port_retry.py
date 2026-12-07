@@ -137,3 +137,29 @@ def test_real_foreign_sumo_on_same_port(monkeypatch):
         if other.poll() is None:
             other.kill()
         other.wait()
+
+
+def test_unexpected_error_is_retried(monkeypatch):
+    """E4c: a foreign SUMO answering with an unknown status raises KeyError in traci."""
+    procs = []
+    conns = _patch(monkeypatch, iter([5001, 5002]), procs, ["ok", "ok"])
+
+    class _Bad(_FakeConn):
+        def __init__(self):
+            super().__init__("x")
+
+            class _Sim:
+                def getOption(_self, name):
+                    raise KeyError(50)
+            self.simulation = _Sim()
+
+    real = traci.connect
+    calls = []
+
+    def connect(port, **k):
+        calls.append(port)
+        return _Bad() if len(calls) == 1 else real(port, **k)
+
+    monkeypatch.setattr(traci, "connect", connect)
+    _env()._launch_sumo(["sumo"])
+    assert calls == [5001, 5002]

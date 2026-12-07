@@ -8,7 +8,7 @@ vs KL on (the matching C1 runs), Welch, Holm over the 4 comparisons per metric.
 Cohen's d uses the pooled standard deviation. 95 % CIs: percentile bootstrap
 over runs, 1000 resamples, seed 12345.
 
-Usage (from the repo root): python analysis/paper_v2_stats.py results_v2 paper_v2_out
+Usage (from the repo root): python analysis/paper_v2_stats.py results_v2 paper_v2_out [results_v2_stochastic]
 """
 import glob
 import json
@@ -20,6 +20,7 @@ import pandas as pd
 from scipy import stats
 
 ROOT, OUT = sys.argv[1], sys.argv[2]
+STOCH = sys.argv[3] if len(sys.argv) > 3 else None  # follow-up: stochastic-mode evaluation tree
 os.makedirs(OUT, exist_ok=True)
 DT = 0.1
 CELLS = ["1a_stem_right", "1b_stem_right", "2_stem_right", "2_stem_left", "2_dense_right_left", "3_right_left"]
@@ -28,7 +29,22 @@ LEARNED = ["drppo"] + PHYS
 RULES = ["rule_based", "rule_based_row"]
 SEEDS = [42, 123, 456, 789, 999]
 METRICS = ["success", "collision", "timeout", "time_to_pass", "near_miss_steps", "min_ttc", "return"]
+STOCH_METRICS = ["success_sto", "collision_sto", "time_to_pass_sto"]
 TRAIN_METRICS = ["policy_entropy", "train_success", "train_go"]
+
+
+def stoch_metrics(d):
+    if STOCH is None:
+        return {}
+    f = os.path.join(STOCH, os.path.relpath(d, ROOT), "eval_metrics.csv")
+    if not os.path.exists(f):
+        return {}
+    e = pd.read_csv(f)
+    assert len(e) == 300, (f, len(e))
+    ts = e["terminal_state"]
+    succ = ts == "success"
+    return {"success_sto": succ.mean(), "collision_sto": (ts == "collision").mean(),
+            "time_to_pass_sto": (e.loc[succ, "episode_length"] * DT).mean() if succ.any() else np.nan}
 
 
 def run_metrics(d):
@@ -68,12 +84,12 @@ for cell in CELLS:
     for m in LEARNED + RULES:
         for s in SEEDS:
             d = os.path.join(ROOT, "tier1", f"{cell}_{m}_s{s}")
-            rows.append({"exp": "C1", "cell": cell, "method": m, "seed": s, **run_metrics(d)})
+            rows.append({"exp": "C1", "cell": cell, "method": m, "seed": s, **run_metrics(d), **stoch_metrics(d)})
 for cell in ["1b_stem_right", "2_stem_left"]:
     for m in ["soft_hjb_aux", "eikonal_aux"]:
         for s in SEEDS:
             d = os.path.join(ROOT, "c2_actor_kl", f"{cell}_{m}_nokl_s{s}")
-            rows.append({"exp": "C2", "cell": cell, "method": m + "_nokl", "seed": s, **run_metrics(d)})
+            rows.append({"exp": "C2", "cell": cell, "method": m + "_nokl", "seed": s, **run_metrics(d), **stoch_metrics(d)})
 runs = pd.DataFrame(rows)
 runs.to_csv(os.path.join(OUT, "runs.csv"), index=False)
 assert (runs["other_states"] == 0).all()
@@ -129,7 +145,7 @@ def holm(p):
 summ = []
 for (exp, cell, m), g in runs.groupby(["exp", "cell", "method"]):
     r = {"exp": exp, "cell": cell, "method": m, "n": len(g)}
-    for k in METRICS + TRAIN_METRICS:
+    for k in METRICS + TRAIN_METRICS + STOCH_METRICS:
         if k not in g or g[k].isna().all():
             continue
         r[k + "_mean"] = g[k].mean()
@@ -146,7 +162,7 @@ summ.to_csv(os.path.join(OUT, "summary.csv"), index=False)
 # C1 tests
 tests = []
 c1 = runs[runs.exp == "C1"]
-for k in METRICS + TRAIN_METRICS:
+for k in METRICS + TRAIN_METRICS + [k for k in STOCH_METRICS if k in runs]:
     block = []
     for cell in CELLS:
         base = c1[(c1.cell == cell) & (c1.method == "drppo")][k].values
@@ -163,7 +179,7 @@ for k in METRICS + TRAIN_METRICS:
     tests += block
 # C2 tests
 c2 = runs[runs.exp == "C2"]
-for k in METRICS + TRAIN_METRICS:
+for k in METRICS + TRAIN_METRICS + [k for k in STOCH_METRICS if k in runs]:
     block = []
     for cell in ["1b_stem_right", "2_stem_left"]:
         for m in ["soft_hjb_aux", "eikonal_aux"]:

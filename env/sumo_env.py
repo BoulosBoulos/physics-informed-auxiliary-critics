@@ -478,7 +478,7 @@ class SumoEnv(_make_gym()):
                     traci.switch("default")
                     return
                 last_err = traci.TraCIException("connected to another run's SUMO (port clash)")
-            except (traci.TraCIException, traci.FatalTraCIError, OSError) as e:
+            except Exception as e:  # E4c: a foreign SUMO can also answer with an unknown status (KeyError)
                 last_err = e
             if conn is not None:  # a foreign SUMO: closing it makes its own run retry too
                 try:
