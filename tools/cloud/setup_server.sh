@@ -32,6 +32,9 @@ echo "== 2/4 packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q python3-venv python3-pip git tmux htop
+# System libraries the pip SUMO binary links against (missing on a minimal image,
+# 5 Dec); the rest (Xft, GLU, Xcursor, Xrandr, Xfixes, fontconfig) ship inside the wheel
+apt-get install -y -q libx11-6 libxext6 libxrender1 libgl1
 
 echo "== 3/4 code and Python environment"
 if [ ! -d "$DIR/.git" ]; then
@@ -44,7 +47,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -q --upgrade pip
 pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-pip install -q -r requirements.txt
+pip install -q -r requirements.txt pytest
 SUMO_HOME="$(python -c 'import sumo; print(sumo.SUMO_HOME)')"
 export SUMO_HOME
 grep -q "paper-v2/.venv" /root/.bashrc || cat >> /root/.bashrc <<EOF
@@ -63,5 +66,8 @@ Setup finished. Next (inside tmux, so closing the laptop does not stop it):
   tmux new -s grid
   python experiments/pde/run_v2_grid.py --smoke --parallel 11      # ~3 min check
   python experiments/pde/run_v2_grid.py --grid c1 c2 --parallel 16 2>&1 | tee grid.log
+  # follow-up (docs/FOLLOWUP_V2.md), with: bash setup_server.sh <repo_url> v2-fixes
+  python experiments/pde/run_v2_grid.py --grid fu_a fu_b fu_c fu_d --smoke --parallel 14
+  python experiments/pde/run_v2_grid.py --grid fu_a fu_b fu_c fu_d --parallel 16 2>&1 | tee fu.log
 Detach with Ctrl-b then d; reattach later with: tmux attach -t grid
 EOF

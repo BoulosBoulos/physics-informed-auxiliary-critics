@@ -1,0 +1,47 @@
+# v2 follow-up grids (run after the v2 grid; predictions in docs/FOLLOWUP_V2.md,
+# committed before any follow-up run). Everything not listed here is taken
+# from config_frozen_v2.yaml unchanged (PPO, architecture, method defaults,
+# total_steps, evaluation seeds and episodes). config_frozen_v2.yaml and its
+# lock are not modified, so the v2 grid stays reproducible from its commit.
+#
+# Run with: python experiments/pde/run_v2_grid.py --grid fu_a fu_b fu_c fu_d
+# Output (default results_v2_fu/; stochastic follow-up evaluation in
+# results_v2_fu_stochastic/, same layout):
+#   fu_a  tier1/<cell>_eikonal_aux_s<seed>/, c2_actor_kl/<cell>_eikonal_aux_nokl_s<seed>/
+#   fu_b  tau01/<cell>_<method>_s<seed>/
+#   fu_c  c2_actor_kl/1a_stem_right_<method>_nokl_s<seed>/
+#   fu_d  tier1/<cell>_<method>_s<seed>/ (new seeds)
+
+version: "v2-followup"
+
+# A: Eikonal on the corrected code (E5: slowness in steps per metre), all C1 cells and
+# the C2 cells, v2 seeds. Replaces the v2 Eikonal runs in the analysis.
+fu_a:
+  method: eikonal_aux
+  c1: true          # v2_core combos and seeds
+  c2: true          # v2_actor_kl_ablation combos and seeds (eikonal run only)
+
+# B: actor channel with an informative target: tau_soft 0.1 instead of 1.0.
+fu_b:
+  tau_soft: 0.1
+  methods: ["soft_hjb_aux", "fusion_aux"]
+  combos:
+    - { scenario: "1a", maneuver: "stem_right" }
+    - { scenario: "2",  maneuver: "stem_right" }
+    - { scenario: "2",  maneuver: "stem_left" }
+  seeds: [42, 123, 456, 789, 999]
+
+# C: C2 actor-KL ablation in 1a/stem_right (the runs of v2_actor_kl_ablation).
+fu_c:
+  combos:
+    - { scenario: "1a", maneuver: "stem_right" }
+  seeds: [42, 123, 456, 789, 999]
+
+# D: five more seeds for every method and both rules in the three cells
+# where the methods differ most (C1 settings otherwise).
+fu_d:
+  combos:
+    - { scenario: "1a", maneuver: "stem_right" }
+    - { scenario: "2",  maneuver: "stem_right" }
+    - { scenario: "2",  maneuver: "stem_left" }
+  seeds: [111, 222, 333, 444, 555]
