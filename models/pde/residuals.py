@@ -170,10 +170,16 @@ def eikonal_residual_toa(
 
     Implements the canonical Eikonal PDE residual
 
-        rho = ||grad_xi T||^2 - c(xi)^2,    c(xi) = 1 / v_eff(xi)
+        rho = ||grad_xi T||^2 - c(xi)^2,    c(xi) = 1 / (v_eff(xi) * dt)
 
     where T_net : R^79 -> R_{>=0} represents expected time-of-arrival to the
-    maneuver-exit goal set, in units of macro-timesteps. See
+    maneuver-exit goal set, in units of macro-timesteps (dt = dynamics.dt =
+    0.1 s each). E5: c is the slowness in steps per metre. v_eff is in m/s, so
+    1 / v_eff is in s/m; dividing by dt converts it to steps/m, the unit that
+    matches T (anchored at 0 / T_max steps and grounded on step counts).
+    Before E5, c was 1 / v_eff (s/m), 10x too small, so the Eikonal
+    constraint asked for a T almost 10x flatter than the anchors and grounding
+    allowed. See
     ``verification/phase3F_A_math_derivation.md`` §1.4 for the derivation
     of c(xi) and §2 for the discrete-MDP justification.
 
@@ -185,6 +191,7 @@ def eikonal_residual_toa(
     _, grad_T = _compute_grad_T(T_net, xi)
     grad_norm_sq = (grad_T ** 2).sum(dim=-1)
     _, c_sq = _compute_v_eff_and_c_sq(xi, dynamics, v_min, ttc_thr)
+    c_sq = c_sq / (dynamics.dt ** 2)  # E5: (s/m)^2 -> (steps/m)^2
     rho = grad_norm_sq - c_sq
     return rho
 

@@ -86,7 +86,9 @@ $$
 $$
 c(\xi)\;=\;\frac{1}{\max\big(v_{\mathrm{eff}}(\xi),\,v_{\min}\big)},\qquad v_{\min}=0.5,
 $$
-where $\sigma$ is the logistic, $\alpha_{\mathrm{cz}}\in[0,1]$ is conflict-zone visibility, and the $v_{\min}$ floor is a numerical regulariser preventing division-by-zero. The reformulation reuses this $c(\xi)$ unchanged: the Stage 2 diagnosis showed $c(\xi)$ itself is well-formed; the issue was the auxiliary critic's *semantics*, not the slowness.
+where $\sigma$ is the logistic, $\alpha_{\mathrm{cz}}\in[0,1]$ is conflict-zone visibility, and the $v_{\min}$ floor is a numerical regulariser preventing division-by-zero.
+
+> **v2 correction (E5, `docs/CHANGES_V2.md`).** $T$ is counted in macro-steps and $\xi$'s positions are in metres, so the slowness must be in steps per metre: $c(\xi)=1/(\max(v_{\mathrm{eff}},v_{\min})\,\Delta t)$ with $\Delta t=0.1$ s. The formula above (and the code before E5) gives seconds per metre, 10× too small. `eikonal_residual_toa` now divides $c^2$ by $\Delta t^2$. The reformulation reuses this $c(\xi)$ unchanged: the Stage 2 diagnosis showed $c(\xi)$ itself is well-formed; the issue was the auxiliary critic's *semantics*, not the slowness.
 
 ---
 
@@ -150,7 +152,7 @@ in units of timesteps. The justification chain is:
 
 2. **Avoids confounding with timeout.** The maximum episode length is $K=500$ steps. We deliberately set $T_{\max}=100\ll K$ so collision-anchored values $T_\phi(s_{\mathrm{coll}})\approx 100$ are not identified with timeout-truncated trajectories (whose true $T$ is undefined). $T_{\max}$ is a *boundary-condition target*, not an upper bound on $T_\phi$.
 
-3. **Numerical conditioning.** With $T_\phi$ outputs roughly in $[0,T_{\max}]$, $\|\nabla T_\phi\|$ on the order of unity is consistent with the kinematic $c(\xi)\approx 1/\max(v_{\mathrm{eff}},v_{\min}) \in [1/14, 2]$ in our state space. Specifically, integrating $\|\nabla T\|=c(\xi)\approx 1$ along a path of length $\approx 100$ macro-step-equivalents gives $T\approx 100$, which matches $T_{\max}$ self-consistently. (Stage 1’s $w_{\mathrm{success}}=200$ and $\|\nabla U\|^2\approx 30\text{–}50$ were *inconsistent* in this exact sense — the squared-gradient and reward-anchor magnitudes were on different scales.)
+3. **Numerical conditioning.** With $T_\phi$ outputs roughly in $[0,T_{\max}]$, $\|\nabla T_\phi\|$ on the order of unity is consistent with the kinematic $c(\xi)\approx 1/\max(v_{\mathrm{eff}},v_{\min}) \in [1/14, 2]$ in our state space. Specifically, integrating $\|\nabla T\|=c(\xi)\approx 1$ along a path of length $\approx 100$ macro-step-equivalents gives $T\approx 100$, which matches $T_{\max}$ self-consistently. *(v2 correction, E5: path lengths in $\xi$ are in metres, not macro-step-equivalents; with $c$ in s/m a 50 m path at 5 m/s integrates to $T\approx 10$, not the 100 steps it takes. With $c=1/(v_{\mathrm{eff}}\Delta t)$ it integrates to 100 steps, consistent with the anchors.)* (Stage 1’s $w_{\mathrm{success}}=200$ and $\|\nabla U\|^2\approx 30\text{–}50$ were *inconsistent* in this exact sense — the squared-gradient and reward-anchor magnitudes were on different scales.)
 
 4. **Literature analogue.** Sethian's Fast Marching Methods initialise unaccepted nodes at a finite "large value" (often $10^9$ in floating-point); we use the same idea but pick the value to be *physically meaningful* (≈ longest plausible feasible trajectory) rather than numerically infinite, because this is a *training target* not a bookkeeping placeholder.
 
