@@ -112,3 +112,23 @@ D, five more seeds:
   directions).
 - D2. No success or collision difference from DRPPO is significant after Holm
   with 10 runs per cell.
+
+## Outcome (added 19 Dec 2026, after the runs)
+
+All 200 follow-up jobs finished (15.4 h, no failures); every evaluation has 300
+episodes. Statistics: `analysis/paper_v2_followup_stats.py`, figure and tables:
+`analysis/paper_v2_followup_figs.py`. The script reproduces every v2 number of
+the paper exactly.
+
+| Prediction | Result |
+|---|---|
+| A1 Eikonal critic stays uninformative | Held: T at collision − T at success < 60 steps in 30/30 C1 runs (and 15/15 D runs); median 7 vs. 4 steps; ALM λ 1.7·10⁷–2.4·10⁸ |
+| A2 Eikonal entropy above DRPPO in ≥ 4/6 cells | Held: 6/6, all significant after Holm |
+| A3 no significant success difference | Held (largest: 2/stem_right, −9.3 pp, Holm p = 0.28) |
+| B1 τ = 0.1 entropy significantly below τ = 1 in 6/6 | Held (Holm p ≤ 0.023) |
+| B2 τ = 0.1 entropy not significantly above DRPPO | Held (Holm p ≥ 0.07) |
+| B3 1a success at τ = 0.1 > τ = 1 for both | Held (Soft-HJB +0.9, Fusion +4.0 pp; not significant) |
+| C1 KL off lowers entropy in 1a for both | Held (Holm p ≤ 0.002) |
+| C2 1a Soft-HJB success KL off ≥ on | Held (95.3 vs. 93.0 %) |
+| D1 entropy above DRPPO in the D seeds, 9/9 | Held (9/9, all significant) |
+| D2 no significant success/collision difference with n = 10 | Held |
