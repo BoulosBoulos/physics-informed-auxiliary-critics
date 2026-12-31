@@ -1,0 +1,21 @@
+{
+  "method": "fusion_aux",
+  "checkpoint_path": "results_v2_fu/tier1/2_stem_right_fusion_aux_s222/model_fusion_aux_2_stem_right.pt",
+  "scenario": "2",
+  "ego_maneuver": "stem_right",
+  "no_buildings": false,
+  "style_filter": null,
+  "state_ablation": null,
+  "n_eval_seeds": 3,
+  "eval_seeds": [
+    1222,
+    2222,
+    3222
+  ],
+  "episodes_per_seed": 100,
+  "eval_modes": [
+    "stochastic"
+  ],
+  "total_eval_episodes": 300,
+  "eval_wall_time_seconds": 348.9307017326355
+}

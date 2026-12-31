@@ -1,5 +1,22 @@
 # Physics-Informed Auxiliary Critics for Behavioral Decision-Making at Unstructured Intersections
 
+> **IC2AI 2027 paper: "Critic or Actor? Where a Physics Prior Should Enter a
+> Discrete-Action Reinforcement Learning Agent at an Unsignalized
+> Intersection"** (V. Abdallah, B. Boulos, N. Daher).
+> The code and frozen configuration for this paper are at the tag
+> [`ic2ai27-submission`](https://github.com/BoulosBoulos/physics-informed-auxiliary-critics/tree/ic2ai27-submission)
+> (commit `392164cc`). The per-run results and the commands that reproduce
+> every number, table and figure are in [`data/ic2ai27/`](data/ic2ai27/README.md).
+>
+> - Changes from the earlier version: [`docs/CHANGES_V2.md`](docs/CHANGES_V2.md)
+> - Follow-up experiments: [`docs/FOLLOWUP_V2.md`](docs/FOLLOWUP_V2.md)
+> - Configuration: `config_frozen_v2.yaml`, `config_followup_v2.yaml`
+> - Statistics, tables and Fig. 2: `analysis/paper_v2_followup_stats.py`, `analysis/paper_v2_followup_figs.py`
+>
+> The rest of this README describes an earlier version of the study
+> (provenance commit `68aaf06`) and will be updated. Its results are not those
+> of the IC2AI paper.
+
 **Author:** Boulos Boulos · **Supervisor:** Prof. Naseem Daher
 **Institution:** American University of Beirut, Department of Electrical and Computer Engineering
 **Paper:** submitted to IEEE Transactions on Intelligent Vehicles (T-IV)

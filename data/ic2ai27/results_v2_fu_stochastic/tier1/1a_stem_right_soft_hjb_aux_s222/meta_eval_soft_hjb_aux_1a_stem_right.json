@@ -1,0 +1,21 @@
+{
+  "method": "soft_hjb_aux",
+  "checkpoint_path": "results_v2_fu/tier1/1a_stem_right_soft_hjb_aux_s222/model_soft_hjb_aux_1a_stem_right.pt",
+  "scenario": "1a",
+  "ego_maneuver": "stem_right",
+  "no_buildings": false,
+  "style_filter": null,
+  "state_ablation": null,
+  "n_eval_seeds": 3,
+  "eval_seeds": [
+    1222,
+    2222,
+    3222
+  ],
+  "episodes_per_seed": 100,
+  "eval_modes": [
+    "stochastic"
+  ],
+  "total_eval_episodes": 300,
+  "eval_wall_time_seconds": 393.2882261276245
+}

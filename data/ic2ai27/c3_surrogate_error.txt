@@ -1,0 +1,12 @@
+# C3 (H3): surrogate 1 s position error and TTC response (Section 6.3 of the IC2AI 2027 paper)
+# Produced with: python tools/validation/fa_error.py 4242 20
+# SUMO runtime warnings removed; the result table is unchanged.
+# The paper reports the "translate" row (the surrogate used in training) against "no_motion".
+mode                          veh            ped            cyc   (median / mean 1 s position error, m; n)
+no_motion           8.95/ 9.86 n=12053  6.57/ 7.30 n=20201  3.57/ 4.50 n=1993
+none                1.46/ 3.18 n=12053  0.75/ 1.66 n=20201  1.61/ 2.03 n=1993
+translate           1.40/ 3.06 n=12053  0.12/ 1.24 n=20201  1.79/ 2.08 n=1993
+translate_rotate    1.40/ 3.05 n=12053  0.12/ 1.33 n=20201  1.79/ 2.08 n=1993
+TTC_min'(STOP) - TTC_min'(GO), conflict states (TTC_min<5 s), none            : share > 0:   0.0%  median 0.000 s  (n=1115)
+TTC_min'(STOP) - TTC_min'(GO), conflict states (TTC_min<5 s), translate       : share > 0:  91.0%  median 0.507 s  (n=1115)
+TTC_min'(STOP) - TTC_min'(GO), conflict states (TTC_min<5 s), translate_rotate: share > 0:  91.0%  median 0.507 s  (n=1115)

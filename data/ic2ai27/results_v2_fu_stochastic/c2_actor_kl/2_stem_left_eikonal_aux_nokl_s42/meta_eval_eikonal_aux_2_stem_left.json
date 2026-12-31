@@ -1,0 +1,21 @@
+{
+  "method": "eikonal_aux",
+  "checkpoint_path": "results_v2_fu/c2_actor_kl/2_stem_left_eikonal_aux_nokl_s42/model_eikonal_aux_2_stem_left.pt",
+  "scenario": "2",
+  "ego_maneuver": "stem_left",
+  "no_buildings": false,
+  "style_filter": null,
+  "state_ablation": null,
+  "n_eval_seeds": 3,
+  "eval_seeds": [
+    1042,
+    2042,
+    3042
+  ],
+  "episodes_per_seed": 100,
+  "eval_modes": [
+    "stochastic"
+  ],
+  "total_eval_episodes": 300,
+  "eval_wall_time_seconds": 304.7944631576538
+}

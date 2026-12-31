@@ -1,0 +1,4 @@
+seed,eval_mode,mean_return,std_return,collision_rate,success_rate,pothole_hits_mean,mean_ttc,min_ttc,ttc_p10_mean,action_entropy_mean,hard_brakes_per_ep_mean,row_violations_per_ep_mean,action_stop_frac,action_creep_frac,action_yield_frac,action_go_frac,action_abort_frac,switching_rate_mean,decision_latency_mean,decision_latency_frac_defined
+1999,deterministic,575.2456400000003,56.92280021248431,0.01,0.99,0.0,9.91614577568658,9.08972298325412,9.870696630315468,-1.0000889005818406e-12,0.99,0.66,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.99
+2999,deterministic,570.0854800000002,79.62665362332898,0.02,0.98,0.0,9.854536057026362,8.44610025981342,9.72363941894487,-1.0000889005818406e-12,0.98,0.31,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.99
+3999,deterministic,581.1860000000003,2.971531591620725,0.0,1.0,0.0,9.964876925505896,8.892132695356155,9.912493595217263,-1.0000889005818406e-12,1.0,0.52,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0

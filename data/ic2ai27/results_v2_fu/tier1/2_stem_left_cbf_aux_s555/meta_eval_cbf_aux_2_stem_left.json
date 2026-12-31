@@ -1,0 +1,21 @@
+{
+  "method": "cbf_aux",
+  "checkpoint_path": "results_v2_fu/tier1/2_stem_left_cbf_aux_s555/model_cbf_aux_2_stem_left.pt",
+  "scenario": "2",
+  "ego_maneuver": "stem_left",
+  "no_buildings": false,
+  "style_filter": null,
+  "state_ablation": null,
+  "n_eval_seeds": 3,
+  "eval_seeds": [
+    1555,
+    2555,
+    3555
+  ],
+  "episodes_per_seed": 100,
+  "eval_modes": [
+    "deterministic"
+  ],
+  "total_eval_episodes": 300,
+  "eval_wall_time_seconds": 350.35226559638977
+}
